@@ -74,7 +74,7 @@ if (!is_string($requested) || !isset($languages[$requested])) {
     header('Vary: Accept-Language');
 }
 
-$portrait = localImage('fotos/retrato.png') ?? localImage('fotos/retrato.webp');
+$portrait = localImage('fotos/retrato-mariana.webp');
 function photosIn(string $folder): array
 {
     $found = [];
