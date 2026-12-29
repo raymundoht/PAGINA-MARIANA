@@ -43,13 +43,13 @@ inicio_panel('Nueva cita', 'nueva', db: $db);
 ?>
 <header class="cabecera-pagina"><h1>Nueva cita</h1></header>
 <?php if (!$sedes): ?>
-<p class="vacio">Activa una sede en Lugares para crear una cita.</p>
+<p class="vacio">Activa una ciudad en Lugares para crear una cita.</p>
 <a class="boton" href="lugares.php">Abrir Lugares</a>
 <?php else: ?>
 <p>Elige una fecha de estancia y una hora libre. La cita quedará confirmada.</p>
 <form method="post" enctype="multipart/form-data" class="formulario formulario-pagina">
     <?php csrf_campo(); ?>
-    <label>Sede<select name="sede_id" required><?php opciones_sede($sedes, id_valido($borrador['sede_id'] ?? null), 'Elige una sede'); ?></select></label>
+    <label>Ciudad<select name="sede_id" required><?php opciones_sede($sedes, id_valido($borrador['sede_id'] ?? null), 'Elige una ciudad'); ?></select></label>
     <div class="pareja">
         <label>Fecha<input name="fecha" type="date" value="<?= e(texto($borrador['fecha'] ?? '')) ?>" required></label>
         <label>Hora local<input name="hora" type="time" value="<?= e(texto($borrador['hora'] ?? '')) ?>" required></label>

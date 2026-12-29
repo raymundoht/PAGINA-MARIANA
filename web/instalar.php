@@ -59,7 +59,8 @@ if ($metodo === 'POST') {
                     foreach ([
                         ['Chihuahua', 'Chihuahua', 'México', 'America/Chihuahua'],
                         ['Nueva York', 'Nueva York', 'Estados Unidos', 'America/New_York'],
-                        ['Francia', 'París', 'Francia', 'Europe/Paris'],
+                        ['París', 'París', 'Francia', 'Europe/Paris'],
+                        ['Milán', 'Milán', 'Italia', 'Europe/Rome'],
                         ['Denver', 'Denver', 'Estados Unidos', 'America/Denver'],
                         ['Guadalajara', 'Guadalajara', 'México', 'America/Mexico_City'],
                         ['CDMX', 'Ciudad de México', 'México', 'America/Mexico_City'],

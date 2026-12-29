@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es" data-panel>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F3F4F5">
+<title>App y avisos | Agenda Mariana</title>
+<script src="../muestra/muestra.js?v=b1328bdb"></script>
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../web/assets/panel/icono-192.png">
+<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798588785">
+<script src="../web/assets/panel/panel.js?v=1798588602" defer></script>
+</head>
+<body class="pagina-panel">
+<a class="salto" href="#contenido">Ir al contenido</a>
+<nav class="barra" aria-label="Agenda">
+    <span class="marca">Agenda Mariana</span>
+    <a href="index.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Citas</span><b class="globo">1<i class="oculto"> por responder</i></b></a>
+    <a href="calendario.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
+    <a href="lugares.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
+    <a href="nueva.html" class="principal" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
+    <a href="avisos.html" class="ir-avisos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/></svg><span>App y avisos</span></a>
+    <form class="salir-barra" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
+</nav>
+<main id="contenido" class="contenido">
+<header class="cabecera-pagina"><h1>App y avisos</h1></header>
+<div class="avisos-pagina" data-avisos="BG6fURn_LHKeQvmPCHZES6Zgung90qsZ9sdwo_m0N0FdCl41dNClH7n-PU3vKoCMV8fGnaD6dgm2BGhEJI-VR6A">
+        <section class="tarjeta-avisos" data-instalar>
+        <h2>Pon la agenda en tu iPhone</h2>
+        <ol class="pasos-app">
+            <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone.</li>
+            <li>Toca <strong>Compartir</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5v10h14v-10h-2"/></svg>. Si no lo ves, está dentro del botón de los tres puntos.</li>
+            <li>Elige <strong>Agregar a inicio</strong> y toca <strong>Agregar</strong>.</li>
+            <li>Abre la app <strong>Agenda</strong> desde tu pantalla de inicio y vuelve a esta sección para activar los avisos.</li>
+        </ol>
+    </section>
+    <section class="tarjeta-avisos" data-activar>
+        <h2>Avisos de citas nuevas</h2>
+        <p data-estado-avisos role="status">Te llega un aviso al teléfono cuando alguien te pide una cita, aunque tengas la app cerrada.</p>
+        <div class="acciones">
+            <button type="button" class="principal" data-accion-avisos="activar" hidden>Activar avisos</button>
+            <button type="button" data-accion-avisos="probar" hidden>Mandar uno de prueba</button>
+            <button type="button" data-accion-avisos="desactivar" hidden>Desactivar en este dispositivo</button>
+        </div>
+    </section>
+    </div>
+    <a class="boton avisos-movil" href="avisos.html">App y avisos</a>
+    <form class="salir-movil" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
+    </main>
+</body>
+</html>

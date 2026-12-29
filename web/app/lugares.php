@@ -8,6 +8,57 @@ function sedes(PDO $db, bool $soloActivas = false): array
     return consulta($db, 'SELECT * FROM sedes' . ($soloActivas ? ' WHERE activa = 1' : '') . ' ORDER BY id')->fetchAll();
 }
 
+function catalogo_ciudades(): array
+{
+    static $catalogo;
+    return $catalogo ??= require __DIR__ . '/../contenido/ciudades.php';
+}
+
+function sin_acentos(string $texto): string
+{
+    $plano = strtr($texto, ['Á' => 'a', 'É' => 'e', 'Í' => 'i', 'Ó' => 'o', 'Ú' => 'u', 'Ü' => 'u', 'Ñ' => 'n',
+        'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n', 'ã' => 'a', 'ö' => 'o']);
+    return strtolower(trim(preg_replace('/\s+/u', ' ', $plano) ?? ''));
+}
+
+function zonas_de_pais(string $pais): array
+{
+    foreach (catalogo_ciudades()['paises'] as [$nombre, $zonas]) {
+        if ($nombre === $pais) {
+            return $zonas;
+        }
+    }
+    return [];
+}
+
+// Ella solo escribe la ciudad: aquí se deduce la hora local. Si el país tiene varias, se le pregunta.
+function completar_ciudad(array $datos): array
+{
+    $ciudad = texto($datos['ciudad'] ?? '');
+    $pais = texto($datos['pais'] ?? '');
+    if (texto($datos['nombre'] ?? '') === '') {
+        $datos['nombre'] = $ciudad;
+    }
+    ['ciudades' => $ciudades, 'paises' => $paises] = catalogo_ciudades();
+    $iguales = array_values(array_filter($ciudades, static fn (array $fila): bool => sin_acentos($fila[0]) === sin_acentos($ciudad)
+        && ($pais === '' || $paises[$fila[1]][0] === $pais)));
+    if (count($iguales) === 1) {
+        $datos['pais'] = $paises[$iguales[0][1]][0];
+        $datos['zona_horaria'] = $iguales[0][2];
+        return $datos;
+    }
+    $zonas = zonas_de_pais($pais);
+    $elegida = texto($datos['zona_horaria'] ?? '');
+    $codigo = array_search($pais, array_column($paises, 0), true);
+    $delPais = $codigo === false ? [] : DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, (string) array_keys($paises)[$codigo]);
+    if (count($zonas) === 1) {
+        $datos['zona_horaria'] = $zonas[0];
+    } elseif ($zonas && !in_array($elegida, $delPais, true)) {
+        $datos['zona_horaria'] = '';
+    }
+    return $datos;
+}
+
 function guardar_sede(PDO $db, array $datos, ?int $id = null): int
 {
     $errores = [];

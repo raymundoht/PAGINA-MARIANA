@@ -7,9 +7,11 @@
 <meta name="theme-color" content="#F3F4F5">
 <title>Citas | Agenda Mariana</title>
 <script src="../muestra/muestra.js?v=b1328bdb"></script>
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../web/assets/panel/icono-192.png">
-<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798587595">
-<script src="../web/assets/panel/panel.js?v=1798557538" defer></script>
+<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798588785">
+<script src="../web/assets/panel/panel.js?v=1798588602" defer></script>
 </head>
 <body class="pagina-panel">
 <a class="salto" href="#contenido">Ir al contenido</a>
@@ -19,6 +21,7 @@
     <a href="calendario.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
     <a href="lugares.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
     <a href="nueva.html" class="principal" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
+    <a href="avisos.html" class="ir-avisos" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/></svg><span>App y avisos</span></a>
     <form class="salir-barra" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
 </nav>
 <main id="contenido" class="contenido">
@@ -28,6 +31,10 @@
         <p>Hoy sin estancia programada</p>
     </div>
 </header>
+<a class="invita-avisos" href="avisos.html" data-invita-avisos hidden>
+    <span><strong>Recibe un aviso con cada cita nueva</strong><br>Pon la agenda en tu iPhone, toma un minuto.</span>
+    <span class="boton">Activar</span>
+</a>
 <nav class="vistas" aria-label="Vistas de citas">
         <a href="index.html" aria-current="page">Por responder</a>
         <a href="index-vista-proximas.html" >Próximas</a>
@@ -37,7 +44,7 @@
     <summary>Buscar y filtrar</summary>
     <form method="get" class="filtros">
         <input type="hidden" name="vista" value="pendientes">
-        <label>Lugar<select name="sede"><option value="">Todos los lugares</option><option value="1">Chihuahua</option><option value="2">Nueva York</option><option value="3">Francia</option><option value="4">Denver</option><option value="5">Guadalajara</option><option value="6">CDMX</option></select></label>
+        <label>Lugar<select name="sede"><option value="">Todos los lugares</option><option value="1">Chihuahua</option><option value="2">Nueva York</option><option value="3">París</option><option value="4">Denver</option><option value="5">Guadalajara</option><option value="6">CDMX</option><option value="7">Milán</option></select></label>
         <label>Buscar<input type="search" name="q" value="" maxlength="100" placeholder="Nombre, teléfono o folio"></label>
         <div class="acciones"><button>Aplicar</button>
                     </div>
@@ -53,7 +60,7 @@
                             </a>
             <div class="solicitud-datos">
                 <h3><a href="index-cita-2.html">Leo Prueba</a></h3>
-                <p class="grafito">Hace 8 h</p>
+                <p class="grafito">Hace 9 h</p>
                 <p>Chihuahua, 5 de enero a las <strong>11:00</strong></p>
             </div>
         </div>
@@ -95,6 +102,7 @@
     </article>
         </div>
 </section>
+    <a class="boton avisos-movil" href="avisos.html">App y avisos</a>
     <form class="salir-movil" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
     </main>
 </body>

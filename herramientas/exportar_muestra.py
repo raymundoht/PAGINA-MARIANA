@@ -48,7 +48,7 @@ def clave(destino):
     u = urllib.parse.urlsplit(destino)
     pagina = u.path.rsplit('/', 1)[-1] or 'index.php'
     q = dict(urllib.parse.parse_qsl(u.query))
-    if pagina not in {'index.php', 'calendario.php', 'lugares.php', 'nueva.php', 'reagendar.php'}:
+    if pagina not in {'index.php', 'calendario.php', 'lugares.php', 'nueva.php', 'reagendar.php', 'avisos.php'}:
         return None
     if 'cita' in q:
         q.pop('vista', None)
@@ -78,7 +78,7 @@ while cola:
 
     def enlace(m):
         destino = html.unescape(m[1])
-        if destino.startswith(('#', 'tel:', '../')) or 'instagram.com' in destino:
+        if destino.startswith(('#', 'tel:', '../', 'manifest.')) or 'instagram.com' in destino:
             return m[0]
         if 'foto.php' in destino:
             return f'href="{FOTO_REFERENCIA}"'
@@ -89,7 +89,6 @@ while cola:
         ancla = urllib.parse.urlsplit(destino).fragment
         return f'href="{archivo(nueva)}{"#" + ancla if ancla else ""}"'
 
-    p = re.sub(r'<link rel="manifest"[^>]*>\s*', '', p)
     p = re.sub(rf'<input type="hidden" name="{csrf[1]}"[^>]*>', '', p)
     p = re.sub(r'href="([^"]*)"', enlace, p)
     p = re.sub(r'src="foto\.php[^"]*"', f'src="{FOTO_REFERENCIA}"', p)
@@ -98,5 +97,12 @@ while cola:
     p = p.replace('</title>', f'</title>\n<script src="../muestra/muestra.js?v={version}"></script>', 1)
     assert csrf[2] not in p and 'csrf' not in p, c
     (destino_panel / archivo(c)).write_text(p)
+# La muestra también se instala en el teléfono, con avisos de ejemplo.
+manifiesto = json.loads((RAIZ / 'web/panel/manifest.webmanifest').read_text())
+manifiesto |= {'start_url': './index.html', 'name': 'Agenda Mariana (muestra)'}
+for icono in manifiesto['icons']:
+    icono['src'] = icono['src'].replace('../assets', '../web/assets')
+(destino_panel / 'manifest.webmanifest').write_text(json.dumps(manifiesto, ensure_ascii=False, indent=2))
+(destino_panel / 'sw.js').write_text((RAIZ / 'web/panel/sw.js').read_text().replace('../assets', '../web/assets').replace('index.php', 'index.html'))
 (RAIZ / '.nojekyll').touch()
 print(len(vistas), 'páginas del panel;', len(dias), 'meses con horarios')

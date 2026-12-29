@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../app/api.php';
 require __DIR__ . '/../app/fotos.php';
 require __DIR__ . '/../app/seguridad.php';
+require __DIR__ . '/../app/avisos.php';
 
 endpoint_json('POST', static function (): never {
     $config = configuracion();
@@ -23,6 +24,7 @@ endpoint_json('POST', static function (): never {
         borrar_fotos($archivos);
         throw $error;
     }
+    avisar_al_terminar($db, $cita + ['nombre' => texto($_POST['nombre'] ?? '')]);
     unset($cita['id']);
     json_respuesta($cita, 201);
 });

@@ -25,7 +25,7 @@ if (consulta($db, 'SELECT DATABASE()')->fetchColumn() !== $nombreDb) {
     fwrite(STDERR, "La base seleccionada no coincide con DB_NAME.\n");
     exit(1);
 }
-foreach (['espera', 'cita_fotos', 'citas', 'bloqueos', 'estancias', 'sedes', 'usuarios', 'intentos'] as $tabla) {
+foreach (['suscripciones', 'dispositivos', 'ajustes', 'espera', 'cita_fotos', 'citas', 'bloqueos', 'estancias', 'sedes', 'usuarios', 'intentos'] as $tabla) {
     $db->prepare("DROP TABLE IF EXISTS `$tabla`")->execute();
 }
 crear_tablas($db);
@@ -106,4 +106,5 @@ igual(null, sede_de_hoy($db, new DateTimeImmutable('2027-01-04 05:30:00 UTC')));
 require __DIR__ . '/concurrencia.php';
 probar_concurrencia($config, $db, array_replace($base, ['fecha' => '2027-01-07']), $ahora);
 require __DIR__ . '/version2.php';
-echo "Pruebas de agenda, concurrencia y versión 2 correctas.\n";
+require __DIR__ . '/avisos.php';
+echo "Pruebas de agenda, concurrencia, versión 2, ciudades y avisos correctas.\n";

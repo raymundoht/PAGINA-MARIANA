@@ -552,3 +552,29 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .calendario .bloqueado-texto { padding-inline: 6px; border-radius: 99rem; }
 .cerrados button { white-space: nowrap; }
 @media (max-width: 599px) { .calendario .bloqueado-texto { padding-inline: 3px; font-size: .62rem; white-space: nowrap; } }
+
+/* App y avisos */
+.avisos-pagina { display: grid; gap: var(--s4); max-width: 44rem; }
+.tarjeta-avisos { padding: 1.5rem; border-radius: 28px; background: var(--blanco); }
+.tarjeta-avisos h2 { margin-bottom: var(--s3); }
+.tarjeta-avisos .acciones, .tarjeta-avisos form { margin-top: var(--s4); }
+.pasos-app { display: grid; gap: var(--s3); margin: 0; padding-left: 1.4rem; }
+.pasos-app li::marker { color: var(--calco); font-weight: 700; }
+.pasos-app svg { width: 1.35rem; height: 1.35rem; vertical-align: -.3rem; fill: none; stroke: var(--calco); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.invita-avisos { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); padding: 1rem 1.25rem; border-radius: 24px; background: var(--calco-palido); text-decoration: none; }
+.invita-avisos .boton { flex: none; background: var(--blanco); }
+.barra .ir-avisos { display: none; }
+.avisos-movil { margin-top: var(--s7); }
+.avisos-movil + .salir-movil { margin-top: var(--s3); }
+.renglon-lugar .acciones { justify-content: flex-end; }
+@media (min-width: 900px) {
+    .barra .ir-avisos { display: flex; order: 2; margin-top: auto; }
+    .barra .ir-avisos + .salir-barra { order: 3; margin-top: 0; }
+    .avisos-movil { display: none; }
+}
+.contenido > .boton + h2 { margin-top: var(--s4); }
+@media (max-width: 599px) {
+    .renglon-lugar:has(> .acciones) { flex-wrap: wrap; }
+    .renglon-lugar:has(> .acciones) > div:first-child { flex: 1 0 100%; }
+    .renglon-lugar > .acciones { flex-wrap: nowrap; }
+}

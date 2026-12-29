@@ -95,3 +95,28 @@ CREATE TABLE IF NOT EXISTS espera (
     INDEX idx_espera_sede (sede_id, avisado_en, creado_en),
     FOREIGN KEY (sede_id) REFERENCES sedes(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ajustes (
+    clave VARCHAR(50) PRIMARY KEY,
+    valor TEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS dispositivos (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expira_en DATETIME NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS suscripciones (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    dispositivo_id INT UNSIGNED NOT NULL,
+    endpoint_hash CHAR(64) NOT NULL UNIQUE,
+    endpoint TEXT NOT NULL,
+    p256dh VARCHAR(100) NOT NULL,
+    auth VARCHAR(40) NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (dispositivo_id) REFERENCES dispositivos(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

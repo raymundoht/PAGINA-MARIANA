@@ -53,8 +53,53 @@ function entrar_sesion(int $id): void
     $_SESSION = ['usuario_id' => $id];
 }
 
+const COOKIE_DISPOSITIVO = 'agenda_dispositivo';
+const DIAS_DISPOSITIVO = 180;
+
+function cookie_dispositivo(string $valor, int $expira): void
+{
+    setcookie(COOKIE_DISPOSITIVO, $valor, ['expires' => $expira] + array_intersect_key(session_get_cookie_params(),
+        array_flip(['path', 'secure', 'httponly', 'samesite'])));
+}
+
+// Mantiene la sesión en este teléfono o computadora. En la base solo se guarda la huella de la llave.
+function recordar_dispositivo(PDO $db): int
+{
+    $llave = bin2hex(random_bytes(32));
+    consulta($db, 'DELETE FROM dispositivos WHERE expira_en <= UTC_TIMESTAMP()');
+    consulta($db, 'INSERT INTO dispositivos (usuario_id, token_hash, expira_en) VALUES (?, ?, TIMESTAMPADD(DAY, ?, UTC_TIMESTAMP()))',
+        [$_SESSION['usuario_id'], hash('sha256', $llave), DIAS_DISPOSITIVO]);
+    cookie_dispositivo($llave, time() + DIAS_DISPOSITIVO * 86400);
+    return $_SESSION['dispositivo'] = (int) $db->lastInsertId();
+}
+
+function reanudar_sesion(PDO $db): bool
+{
+    $llave = $_COOKIE[COOKIE_DISPOSITIVO] ?? '';
+    if (!is_string($llave) || !preg_match('/\A[0-9a-f]{64}\z/', $llave)) {
+        return false;
+    }
+    $fila = consulta($db, 'SELECT id, usuario_id FROM dispositivos WHERE token_hash = ? AND expira_en > UTC_TIMESTAMP()',
+        [hash('sha256', $llave)])->fetch();
+    if (!$fila) {
+        return false;
+    }
+    entrar_sesion((int) $fila['usuario_id']);
+    $_SESSION['dispositivo'] = (int) $fila['id'];
+    consulta($db, 'UPDATE dispositivos SET expira_en = TIMESTAMPADD(DAY, ?, UTC_TIMESTAMP()) WHERE id = ?', [DIAS_DISPOSITIVO, $fila['id']]);
+    cookie_dispositivo($llave, time() + DIAS_DISPOSITIVO * 86400);
+    return true;
+}
+
+function dispositivo_vigente(PDO $db): bool
+{
+    return !isset($_SESSION['dispositivo'])
+        || consulta($db, 'SELECT id FROM dispositivos WHERE id = ?', [$_SESSION['dispositivo']])->fetchColumn() !== false;
+}
+
 function salir_sesion(): void
 {
+    cookie_dispositivo('', time() - 3600);
     $_SESSION = [];
     $cookie = session_get_cookie_params();
     setcookie(session_name(), '', [

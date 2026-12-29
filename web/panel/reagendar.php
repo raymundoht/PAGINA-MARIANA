@@ -56,7 +56,7 @@ inicio_panel($titulo, 'citas', db: $db);
     <input type="hidden" name="cita" value="<?= e($id) ?>">
     <?php if ($proponer): ?><input type="hidden" name="proponer" value="1"><?php endif; ?>
     <div class="pareja">
-        <label>Sede<select name="sede" required><?php opciones_sede($sedes, $sede, 'Elige una sede'); ?></select></label>
+        <label>Ciudad<select name="sede" required><?php opciones_sede($sedes, $sede, 'Elige una ciudad'); ?></select></label>
         <label>Fecha<input name="fecha" type="date" value="<?= e($fecha) ?>" required></label>
     </div>
     <button>Ver horas libres</button>
@@ -81,8 +81,8 @@ inicio_panel($titulo, 'citas', db: $db);
 </section>
 <?php endif; ?>
 <?php elseif ($fecha !== ''): ?>
-<p class="vacio">No hay horas libres para ese día. Cambia la fecha o la sede y vuelve a buscar.</p>
+<p class="vacio">No hay horas libres para ese día. Cambia la fecha o la ciudad y vuelve a buscar.</p>
 <?php endif; else: ?>
-<p class="vacio">Activa una sede en Lugares para reagendar esta cita.</p>
+<p class="vacio">Activa una ciudad en Lugares para reagendar esta cita.</p>
 <a class="boton" href="lugares.php">Abrir Lugares</a>
 <?php endif; fin_panel();

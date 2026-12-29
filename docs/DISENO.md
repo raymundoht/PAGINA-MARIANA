@@ -89,3 +89,10 @@ Sin lupa.
 
 ## Muestra en GitHub Pages
 GitHub Pages no ejecuta PHP. `index.html`, `en.html`, `fr.html`, `panel/` y `muestra/` son una copia navegable con datos inventados. No se editan a mano: se regeneran con `python3 herramientas/exportar_muestra.py` y el servidor local encendido. El sistema real es `web/` y va en Hostinger.
+
+# App del panel y avisos (29 dic 2026)
+- El panel es una app instalable (PWA): en iPhone, Safari, Compartir, Agregar a inicio. Requiere iOS 16.4 o más nuevo y HTTPS. Sin App Store.
+- `web/app/avisos.php`: Web Push sin librerías (cifrado RFC 8291, firma VAPID). La clave se crea sola y vive en la tabla `ajustes`. `api/citas.php` responde al cliente y después avisa.
+- `dispositivos`: sesión guardada 180 días por teléfono (solo la huella de la llave). Cerrar sesión borra el dispositivo y sus avisos (`suscripciones`).
+- Ciudades: ella escribe la ciudad; `completar_ciudad` pone país y zona horaria con `web/contenido/ciudades.php`. Si el país tiene varias horas y la ciudad no es conocida, pregunta "¿Qué hora es allá ahora?".
+- En la muestra de GitHub Pages el aviso es un ejemplo local: no hay servidor que mande los reales.

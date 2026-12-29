@@ -7,7 +7,11 @@ require_once __DIR__ . '/seguridad.php';
 function usuario_panel(bool $paraFoto = false): void
 {
     iniciar_sesion_privada();
-    if (!isset($_SESSION['usuario_id'])) {
+    $db = db_panel();
+    if (isset($_SESSION['usuario_id']) && !dispositivo_vigente($db)) {
+        $_SESSION = []; // Se cerró desde otro dispositivo.
+    }
+    if (!isset($_SESSION['usuario_id']) && !reanudar_sesion($db)) {
         if ($paraFoto) {
             responder_error(404);
         }
@@ -17,8 +21,9 @@ function usuario_panel(bool $paraFoto = false): void
 
 function db_panel(): PDO
 {
+    static $db;
     try {
-        return conectar(configuracion()['db']);
+        return $db ??= conectar(configuracion()['db']);
     } catch (Throwable $error) {
         error_log('No se pudo abrir la base de la agenda.');
         responder_error(503);
@@ -74,11 +79,11 @@ function mensaje_agenda(AgendaError $error): string
 function aviso_campos(array $campos): string
 {
     $etiquetas = [
-        'sede_id' => 'sede', 'fecha' => 'fecha', 'hora' => 'hora', 'nombre' => 'nombre',
+        'sede_id' => 'ciudad', 'fecha' => 'fecha', 'hora' => 'hora', 'nombre' => 'nombre',
         'telefono' => 'teléfono', 'instagram' => 'Instagram', 'idea' => 'idea', 'zona_cuerpo' => 'zona del cuerpo',
         'tamano' => 'tamaño', 'tipo' => 'tipo de tatuaje', 'diseno' => 'diseño', 'duracion' => 'duración',
         'fotos' => 'fotos', 'idioma' => 'idioma', 'notas' => 'notas privadas', 'ciudad' => 'ciudad', 'pais' => 'país',
-        'direccion' => 'dirección', 'zona_horaria' => 'zona horaria', 'fecha_inicio' => 'fecha de inicio',
+        'direccion' => 'dirección', 'zona_horaria' => '¿Qué hora es allá ahora?', 'fecha_inicio' => 'fecha de inicio',
         'fecha_fin' => 'fecha de fin', 'dias_semana' => 'días de la semana', 'horarios' => 'horarios', 'motivo' => 'motivo',
     ];
     $mensajes = [];
@@ -229,6 +234,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F3F4F5">
 <title><?= e($titulo) ?> | Agenda Mariana</title>
+<meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/panel/icono-192.png">
 <link rel="stylesheet" href="../assets/panel/panel.css?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.css') ?>">
@@ -243,6 +249,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
     <a href="calendario.php" <?= $seccion === 'calendario' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
     <a href="lugares.php" <?= $seccion === 'lugares' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
     <a href="nueva.php" class="principal" <?= $seccion === 'nueva' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
+    <a href="avisos.php" class="ir-avisos" <?= $seccion === 'avisos' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/></svg><span>App y avisos</span></a>
     <form class="salir-barra" action="salir.php" method="post"><?php csrf_campo(); ?><button class="texto-boton">Cerrar sesión</button></form>
 </nav>
 <?php endif; ?>
@@ -255,6 +262,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 function fin_panel(bool $conNav = true): void
 {
     if ($conNav): ?>
+    <a class="boton avisos-movil" href="avisos.php">App y avisos</a>
     <form class="salir-movil" action="salir.php" method="post"><?php csrf_campo(); ?><button class="texto-boton">Cerrar sesión</button></form>
     <?php endif; ?>
 </main>

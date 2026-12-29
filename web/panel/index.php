@@ -173,6 +173,10 @@ if ($cita === null): ?>
         <p><?= $hoy ? 'Hoy en ' . e($hoy['ciudad']) . ', hasta el ' . e(fecha_es($hoy['hasta'])) : 'Hoy sin estancia programada' ?></p>
     </div>
 </header>
+<a class="invita-avisos" href="avisos.php" data-invita-avisos hidden>
+    <span><strong>Recibe un aviso con cada cita nueva</strong><br>Pon la agenda en tu iPhone, toma un minuto.</span>
+    <span class="boton">Activar</span>
+</a>
 <?php if ($vista === 'inicio' && !$hayFiltro):
     if ($proxima):
         $fotoProxima = consulta($db, 'SELECT id FROM cita_fotos WHERE cita_id = ? ORDER BY id LIMIT 1', [$proxima['id']])->fetchColumn();

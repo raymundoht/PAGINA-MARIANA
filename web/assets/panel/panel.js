@@ -79,3 +79,131 @@ document.querySelectorAll("[data-periodo]").forEach((formulario) => {
         }
     });
 });
+
+// Al escribir una ciudad conocida, el país y la hora local se ponen solos.
+document.querySelectorAll("[data-ciudad]").forEach((formulario) => {
+    const { ciudad, pais, zona_horaria: zona } = formulario.elements;
+    const { ciudades, zonas } = JSON.parse(formulario.querySelector("[data-catalogo]").textContent);
+    const horaLocal = formulario.querySelector("[data-hora-local]");
+    const plano = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+    const buscar = (conPais) => ciudades.filter(([nombre, suPais]) => plano(nombre) === plano(ciudad.value) && (!conPais || suPais === pais.value));
+
+    const ponerZonas = () => {
+        const conocida = buscar(true);
+        const opciones = conocida.length === 1 ? [] : zonas[pais.value] ?? [];
+        const elegida = zona.value;
+        zona.replaceChildren(new Option("Elige la hora", ""), ...opciones.map(([valor, texto]) => new Option(texto, valor)));
+        zona.value = opciones.some(([valor]) => valor === elegida) ? elegida : "";
+        horaLocal.hidden = !opciones.length;
+        zona.required = opciones.length > 0;
+    };
+    ciudad.addEventListener("input", () => {
+        const iguales = buscar(false);
+        if (iguales.length === 1) {
+            pais.value = iguales[0][1];
+        }
+        ponerZonas();
+    });
+    pais.addEventListener("change", ponerZonas);
+});
+
+// Avisos en el teléfono. En iPhone solo existen cuando la agenda se abre desde la pantalla de inicio.
+(() => {
+    const puede = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const muestra = document.documentElement.hasAttribute("data-panel");
+
+    if (puede && Notification.permission === "granted") {
+        const pendientes = Number.parseInt(document.querySelector(".globo")?.textContent ?? "0", 10);
+        navigator.setAppBadge?.(pendientes)?.catch(() => {});
+    }
+    const invitacion = document.querySelector("[data-invita-avisos]");
+    if (invitacion) {
+        invitacion.hidden = !((esIphone && !instalada) || (puede && Notification.permission === "default" && (instalada || matchMedia("(pointer: coarse)").matches)));
+    }
+
+    const pagina = document.querySelector("[data-avisos]");
+    if (!pagina) {
+        return;
+    }
+    const estado = pagina.querySelector("[data-estado-avisos]");
+    const botones = Object.fromEntries([...pagina.querySelectorAll("[data-accion-avisos]")].map((boton) => [boton.dataset.accionAvisos, boton]));
+    pagina.querySelector("[data-instalar]").hidden = instalada;
+    const mostrar = (texto, visibles) => {
+        estado.textContent = texto;
+        Object.entries(botones).forEach(([accion, boton]) => { boton.hidden = !visibles.includes(accion); });
+    };
+    const LISTO = "Los avisos están activos en este dispositivo.";
+    const BLOQUEADO = "Los avisos están bloqueados. Actívalos en Configuración, Notificaciones, Agenda, y vuelve a abrir la app.";
+
+    const enviar = async (accion, suscripcion) => {
+        const datos = new FormData();
+        datos.set("csrf", pagina.querySelector("[name=csrf]")?.value ?? "");
+        datos.set("accion", accion);
+        if (suscripcion) {
+            datos.set("suscripcion", JSON.stringify(suscripcion));
+        }
+        const respuesta = await fetch("avisos.php", { method: "POST", body: datos });
+        return respuesta.ok && (await respuesta.json()).ok;
+    };
+    const ejemplo = (registro) => registro.showNotification("Nueva solicitud de cita", {
+        body: "Sofía, Denver, 5 feb a las 14:00 (ejemplo)", icon: "../web/assets/panel/icono-192.png", data: { url: "index.html" },
+    });
+
+    const acciones = {
+        async activar() {
+            // El permiso se pide primero: el teléfono solo lo acepta justo después del toque.
+            const permiso = await Notification.requestPermission();
+            if (permiso !== "granted") {
+                mostrar(permiso === "denied" ? BLOQUEADO : "Para avisarte, toca Permitir cuando el teléfono lo pregunte.", permiso === "denied" ? [] : ["activar"]);
+                return;
+            }
+            const registro = await navigator.serviceWorker.ready;
+            if (muestra) {
+                await ejemplo(registro);
+                mostrar("Así se verán tus avisos. Esta es una muestra: los avisos reales llegan cuando la agenda esté en su propio sitio.", ["probar"]);
+                return;
+            }
+            const clave = Uint8Array.from(atob(pagina.dataset.avisos.replace(/-/g, "+").replace(/_/g, "/")), (letra) => letra.charCodeAt(0));
+            const suscripcion = await registro.pushManager.getSubscription()
+                ?? await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave });
+            const llego = await enviar("activar", suscripcion);
+            mostrar(llego ? `${LISTO} Te mandamos uno de prueba.` : "No pudimos mandar el aviso de prueba. Vuelve a intentarlo.", llego ? ["probar", "desactivar"] : ["activar"]);
+        },
+        async probar() {
+            const llego = muestra ? (await ejemplo(await navigator.serviceWorker.ready), true) : await enviar("probar");
+            estado.textContent = llego ? "Listo, te mandamos un aviso." : "No llegó. Desactiva los avisos y actívalos otra vez.";
+        },
+        async desactivar() {
+            await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe();
+            await enviar("desactivar");
+            mostrar("Ya no recibirás avisos en este dispositivo.", ["activar"]);
+        },
+    };
+    Object.entries(botones).forEach(([accion, boton]) => boton.addEventListener("click", async () => {
+        boton.disabled = true;
+        try {
+            await acciones[accion]();
+        } catch {
+            estado.textContent = "Algo falló. Revisa tu conexión y vuelve a intentarlo.";
+        } finally {
+            boton.disabled = false;
+        }
+    }));
+
+    if (!puede) {
+        mostrar(esIphone && !instalada ? "Primero pon la agenda en tu pantalla de inicio con los pasos de arriba."
+            : "Este navegador no puede recibir avisos. Actualiza tu teléfono o abre la agenda desde tu pantalla de inicio.", []);
+        return;
+    }
+    navigator.serviceWorker.register("sw.js").then(async (registro) => {
+        if (Notification.permission === "denied") {
+            mostrar(BLOQUEADO, []);
+        } else if (await registro.pushManager.getSubscription()) {
+            mostrar(LISTO, ["probar", "desactivar"]);
+        } else {
+            mostrar(estado.textContent, ["activar"]);
+        }
+    }).catch(() => mostrar("No pudimos preparar los avisos. Vuelve a abrir esta página.", []));
+})();

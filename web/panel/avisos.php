@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../app/panel.php';
+require __DIR__ . '/../app/avisos.php';
+
+usuario_panel();
+$metodo = metodo_panel();
+$db = db_panel();
+
+if ($metodo === 'POST') {
+    $accion = texto($_POST['accion'] ?? '');
+    if ($accion === 'cerrar_otros') {
+        post_panel('avisos.php', function () use ($db): string {
+            consulta($db, 'DELETE FROM dispositivos WHERE usuario_id = ? AND id <> ?', [$_SESSION['usuario_id'], $_SESSION['dispositivo'] ?? 0]);
+            return 'Cerraste la agenda en tus otros dispositivos.';
+        });
+    }
+    // Estas acciones las pide la pantalla con JavaScript.
+    $codigo = 200;
+    $respuesta = ['ok' => true];
+    try {
+        if (!csrf_valido($_POST['csrf'] ?? null)) {
+            throw new AgendaError('validacion');
+        }
+        if ($accion === 'activar') {
+            $dispositivo = $_SESSION['dispositivo'] ?? recordar_dispositivo($db);
+            guardar_suscripcion($db, $dispositivo, json_decode(texto($_POST['suscripcion'] ?? ''), true));
+        }
+        if ($accion === 'activar' || $accion === 'probar') {
+            $respuesta['ok'] = isset($_SESSION['dispositivo']) && mandar_aviso($db, [
+                'titulo' => 'Tus avisos ya funcionan', 'texto' => 'Así te vamos a avisar cuando alguien te pida una cita.', 'url' => 'index.php',
+            ], $_SESSION['dispositivo']) > 0;
+        } elseif ($accion === 'desactivar') {
+            consulta($db, 'DELETE FROM suscripciones WHERE dispositivo_id = ?', [$_SESSION['dispositivo'] ?? 0]);
+        } else {
+            throw new AgendaError('validacion');
+        }
+    } catch (AgendaError) {
+        [$codigo, $respuesta] = [422, ['ok' => false]];
+    } catch (Throwable $error) {
+        error_log('Error al configurar los avisos: ' . $error::class);
+        [$codigo, $respuesta] = [500, ['ok' => false]];
+    }
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($respuesta);
+    exit;
+}
+
+$otros = (int) consulta($db, 'SELECT COUNT(*) FROM dispositivos WHERE usuario_id = ? AND id <> ? AND expira_en > UTC_TIMESTAMP()',
+    [$_SESSION['usuario_id'], $_SESSION['dispositivo'] ?? 0])->fetchColumn();
+inicio_panel('App y avisos', 'avisos', db: $db);
+?>
+<header class="cabecera-pagina"><h1>App y avisos</h1></header>
+<div class="avisos-pagina" data-avisos="<?= e(b64url(clave_publica_cruda(clave_avisos($db)))) ?>">
+    <?php csrf_campo(); ?>
+    <section class="tarjeta-avisos" data-instalar>
+        <h2>Pon la agenda en tu iPhone</h2>
+        <ol class="pasos-app">
+            <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone.</li>
+            <li>Toca <strong>Compartir</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5v10h14v-10h-2"/></svg>. Si no lo ves, está dentro del botón de los tres puntos.</li>
+            <li>Elige <strong>Agregar a inicio</strong> y toca <strong>Agregar</strong>.</li>
+            <li>Abre la app <strong>Agenda</strong> desde tu pantalla de inicio y vuelve a esta sección para activar los avisos.</li>
+        </ol>
+    </section>
+    <section class="tarjeta-avisos" data-activar>
+        <h2>Avisos de citas nuevas</h2>
+        <p data-estado-avisos role="status">Te llega un aviso al teléfono cuando alguien te pide una cita, aunque tengas la app cerrada.</p>
+        <div class="acciones">
+            <button type="button" class="principal" data-accion-avisos="activar" hidden>Activar avisos</button>
+            <button type="button" data-accion-avisos="probar" hidden>Mandar uno de prueba</button>
+            <button type="button" data-accion-avisos="desactivar" hidden>Desactivar en este dispositivo</button>
+        </div>
+    </section>
+    <?php if ($otros): ?>
+    <section class="tarjeta-avisos">
+        <h2>Otros dispositivos</h2>
+        <p>La agenda sigue abierta en <?= $otros === 1 ? '1 dispositivo más' : e($otros) . ' dispositivos más' ?>. Si perdiste un teléfono, ciérrala aquí.</p>
+        <form method="post"><?php csrf_campo(); ?><button name="accion" value="cerrar_otros">Cerrar en los demás</button></form>
+    </section>
+    <?php endif; ?>
+</div>
+<?php fin_panel();
