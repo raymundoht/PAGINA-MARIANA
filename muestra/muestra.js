@@ -8,7 +8,7 @@
   const words = TEXT[document.documentElement.lang] ?? TEXT.es;
   const panel = document.documentElement.hasAttribute('data-panel');
   const css = document.createElement('style');
-  css.textContent = `.muestra{z-index:20;padding:.45rem 1rem;border-radius:99rem;background:#17161a;color:#fff;font:600 .8rem/1.3 "Hanken Grotesk",sans-serif}
+  css.textContent = `.muestra{z-index:20;padding:.45rem 1rem;border-radius:99rem;background:#15171a;color:#fff;font:600 .8rem/1.3 "Hanken Grotesk",sans-serif}
 .muestra--pagina{position:fixed;inset:auto .75rem .75rem auto}
 .muestra--nota{width:fit-content;margin:0 0 1rem;border-radius:1rem}
 @media(max-width:40rem){.muestra--pagina span{display:none}}

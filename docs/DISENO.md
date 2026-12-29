@@ -1,6 +1,6 @@
 # Mariana Sketch: sitio y agenda
 
-Tatuadora fineline (@mariana.sketch). Trabaja viajando: Chihuahua, Estados Unidos y Francia.
+Tatuadora fineline (@mariana.sketch). Trabaja viajando: México, Estados Unidos y Francia. Sus fechas de 2027 se cargan con `php herramientas/fechas_2027.php`.
 Objetivo: darle identidad propia y que el cliente solo pueda agendar cuando y donde ella va a estar.
 
 ## Decisiones
@@ -46,8 +46,8 @@ Solo días con al menos una hora libre. Parámetros inválidos -> 400 {"error":"
 Obligatorios: nombre, telefono (7 a 15 dígitos, conserva +), idea, mayor_edad.
 
 ## Identidad
-Concepto: **el calco**. Antes de la aguja, el dibujo se transfiere a la piel con papel hectográfico violeta. Violeta = sketch, negro = tinta.
-Colores: papel #F3F3F1, blanco #FFFFFF, tinta #17161A, grafito #66636E, calco #4527A8, calco pálido #E4DFF4. Violeta plano, nunca degradado.
+Concepto: **el calco**. Antes de la aguja, el dibujo se transfiere a la piel con papel hectográfico. Azul = sketch, negro = tinta. Mariana pidió azul (el de la tela de su foto de la gorra) con blanco, negro o gris.
+Colores: papel #F3F4F5, blanco #FFFFFF, tinta #15171A, grafito #5F646C, calco #1145A8, calco pálido #DFE7F5. Azul plano, nunca degradado.
 Tipos: Antonio Thin (100) gigante para el nombre y los títulos, como línea de aguja; Hanken Grotesk para texto e interfaz; Reenie Beanie solo para la palabra "sketch" y como máximo un par de anotaciones a mano.
 Mayúsculas y minúsculas normales. Nada de: rótulos en mayúsculas sobre títulos, numeritos 01/02/03, flechas en botones, tarjetas redondeadas con sombra gris, degradados, texto unido con puntos medios, raya larga.
 Momento memorable: la **lupa** sobre la hoja de flash. La hoja se ve en violeta (calco); dentro de la lupa se ve en negro (tinta) y ampliada.
@@ -70,7 +70,7 @@ Principio: el cliente **solicita**, Mariana **acepta**. La solicitud aparta el t
 - `POST api/espera.php`: sede_id, nombre, telefono, idioma, sitio (honeypot) -> 201 {"ok":true}; 422/429/500 con el mismo formato. Límite 5 por hora por IP.
 
 ## Página pública, en orden
-Portada; Trabajos (tatuajes en piel, filtros Todos/Sillas/Animales/Plantas/Objetos); Diseños (flash, dibujos sueltos: calco violeta que se entinta en negro, con "Quiero este"); Dónde estoy; Cómo funciona; Solicitar cita; Preguntas; pie.
+Portada; Trabajos (tatuajes en piel, filtros Todos/Sillas/Animales/Plantas/Objetos); Diseños (flash, dibujos sueltos: calco azul que se entinta en negro, con "Quiero este"); Dónde estoy; Cómo funciona; Solicitar cita; Preguntas; pie.
 Sin lupa.
 
 ## Estilo v3 (manda sobre lo anterior)

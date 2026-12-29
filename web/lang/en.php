@@ -10,6 +10,7 @@ return [
     'where' => 'Where I am',
     'tagline' => 'Hand-drawn fine-line tattoos.',
     'portrait' => 'Black-and-white portrait of Mariana',
+    'closing_alt' => 'Mariana sitting on stone steps, her tattooed arm in front',
     'studio_alt' => 'Mariana tattooing a person’s back in a studio with bookshelves and framed pictures',
     'studio_alt_close' => 'Mariana tattooing up close in black gloves',
     'process_title' => 'From drawing to skin',
@@ -87,7 +88,7 @@ return [
     'similar_help' => 'Use it as a reference and tell me your idea',
     'ask' => 'Ask on Instagram',
     'ask_help' => 'Opens a message to @mariana.sketch',
-    'designs_intro' => 'My own drawings, ready for skin. Purple is the stencil and black is the ink. Tap one to ask for it.',
+    'designs_intro' => 'My own drawings, ready for skin. Blue is the stencil and black is the ink. Tap one to ask for it.',
     'work_intro' => 'Finished tattoos on skin. Tap one to see it in full or ask for something similar.',
     'piece' => ['design' => 'Like this design?', 'work' => 'Want one like this?', 'designNote' => 'I will tell you if it is still available before we confirm.', 'workNote' => 'Each tattoo belongs to the person who wears it. I can make you one of your own from this idea.'],
     'js' => [

@@ -60,6 +60,9 @@ if ($metodo === 'POST') {
                         ['Chihuahua', 'Chihuahua', 'México', 'America/Chihuahua'],
                         ['Nueva York', 'Nueva York', 'Estados Unidos', 'America/New_York'],
                         ['Francia', 'París', 'Francia', 'Europe/Paris'],
+                        ['Denver', 'Denver', 'Estados Unidos', 'America/Denver'],
+                        ['Guadalajara', 'Guadalajara', 'México', 'America/Mexico_City'],
+                        ['CDMX', 'Ciudad de México', 'México', 'America/Mexico_City'],
                     ] as $sede) {
                         consulta($db, 'INSERT INTO sedes (nombre, ciudad, pais, zona_horaria) VALUES (?, ?, ?, ?)', $sede);
                     }

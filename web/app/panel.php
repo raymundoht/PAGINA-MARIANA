@@ -227,7 +227,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#F3F3F1">
+<meta name="theme-color" content="#F3F4F5">
 <title><?= e($titulo) ?> | Agenda Mariana</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/panel/icono-192.png">

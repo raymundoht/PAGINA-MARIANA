@@ -2,15 +2,15 @@
 
 :root {
     color-scheme: light;
-    --papel: #F3F3F1;
+    --papel: #f3f4f5;
     --blanco: #FFFFFF;
-    --tinta: #17161A;
-    --grafito: #66636E;
-    --calco: #4527A8;
-    --calco-palido: #E4DFF4;
-    --linea: #CBC9C9;
-    --borde: #76737E;
-    --bloqueado: #E7E4E6;
+    --tinta: #15171a;
+    --grafito: #5f646c;
+    --calco: #1145a8;
+    --calco-palido: #dfe7f5;
+    --linea: #c8cacd;
+    --borde: #70757d;
+    --bloqueado: #e4e6e9;
     --barra: 64px;
     --s1: 4px;
     --s2: 8px;
@@ -466,7 +466,7 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .avisos-solicitud span { border-radius: 99rem; padding-inline: .8rem; }
 
 /* Menú: abajo en el celular, a la izquierda en la computadora. */
-.barra { grid-template-columns: repeat(4, 1fr); inset: auto .6rem calc(.6rem + env(safe-area-inset-bottom, 0px)); min-height: 0; padding: .35rem; border: 0; border-radius: 1.75rem; background: rgb(255 255 255 / 92%); backdrop-filter: blur(16px); box-shadow: 0 .5rem 2rem rgb(69 39 168 / 18%); }
+.barra { grid-template-columns: repeat(4, 1fr); inset: auto .6rem calc(.6rem + env(safe-area-inset-bottom, 0px)); min-height: 0; padding: .35rem; border: 0; border-radius: 1.75rem; background: rgb(255 255 255 / 92%); backdrop-filter: blur(16px); box-shadow: 0 .5rem 2rem rgb(17 69 168 / 18%); }
 .barra a { position: relative; display: grid; justify-items: center; align-content: center; gap: .15rem; min-height: 56px; border-radius: 1.4rem; font-size: .78rem; color: var(--tinta); transition: background-color .2s, color .2s; }
 .barra a[aria-current=page]:not(.principal) { background: var(--calco-palido); color: var(--calco); text-decoration: none; }
 .barra .principal { color: var(--blanco); }
@@ -496,7 +496,7 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .miniatura { width: 100%; height: clamp(13rem, 42vw, 19rem); border-radius: 18px; }
 .miniatura img[src*="/disenos/"] { object-fit: contain; background: var(--blanco); }
 .solicitud h3 { font-size: 1.4rem; }
-.menu-solicitud > div { overflow: hidden; border: 0; border-radius: 18px; box-shadow: 0 .5rem 2rem rgb(69 39 168 / 22%); }
+.menu-solicitud > div { overflow: hidden; border: 0; border-radius: 18px; box-shadow: 0 .5rem 2rem rgb(17 69 168 / 22%); }
 
 .renglon-cita, .renglon-cita:first-of-type { margin-bottom: .5rem; padding: 1rem 1.25rem; border: 0; border-radius: 20px; background: var(--blanco); transition: background-color .2s; }
 .renglon-cita:hover { background: var(--calco-palido); }
@@ -547,7 +547,7 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .citas-por-mover .boton { background: var(--blanco); }
 .citas-por-mover .boton:hover { background: var(--calco); }
 /* Un día cerrado se distingue de un vistazo, sin depender solo del texto. */
-.calendario td.dia-bloqueado, .muestra-calendario.dia-bloqueado { background: repeating-linear-gradient(135deg, #dcdbd8 0 5px, #ecebe8 5px 10px); }
+.calendario td.dia-bloqueado, .muestra-calendario.dia-bloqueado { background: repeating-linear-gradient(135deg, #d8dadd 0 5px, #e9ebed 5px 10px); }
 .calendario .dia-bloqueado .numero-dia { color: var(--grafito); text-decoration: line-through; }
 .calendario .bloqueado-texto { padding-inline: 6px; border-radius: 99rem; }
 .cerrados button { white-space: nowrap; }

@@ -10,7 +10,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 LOCAL = 'http://127.0.0.1:8080/'
 PUBLICA = 'https://raymundoht.github.io/PAGINA-MARIANA/'
 FOTO_REFERENCIA = '../web/fotos/trabajo/sillas/t114.webp'  # Sustituye las fotos subidas, que son privadas.
-MESES = {'2026-12', '2027-01', '2027-02'}
+MESES = {'2026-12', *(f'2027-0{m}' for m in range(1, 8))}
 
 abrir = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 leer = lambda ruta, datos=None: abrir.open(LOCAL + ruta, datos, timeout=20).read().decode()
@@ -52,6 +52,8 @@ def clave(destino):
         return None
     if 'cita' in q:
         q.pop('vista', None)
+    if u.fragment == 'mes' and q.get('dia', '')[:7] not in {'', '2026-12', '2027-01'}:
+        q.pop('dia')  # Los viajes lejanos abren su mes, sin una página por cada día.
     mes = q.get('mes') or q.get('dia', '')[:7]
     if mes and mes not in MESES or q.get('dia', '2027-01')[:7] not in {'2026-12', '2027-01'}:
         return None

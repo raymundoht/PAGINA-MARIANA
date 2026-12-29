@@ -136,7 +136,7 @@ $socialImage = $portrait;
 $asset = static fn(string $file): string => $file . '?v=' . filemtime(__DIR__ . '/' . $file);
 $processTattoo = localImage('fotos/trabajo/animales/t017.webp');
 $processDesign = $designs['ave-en-espinas'] ?? null;
-$closing = localImage('fotos/trabajo/animales/t069.webp');
+$closing = localImage('fotos/retrato-escalones.webp');
 ?>
 <!doctype html>
 <html lang="<?= $lang ?>">
@@ -145,7 +145,7 @@ $closing = localImage('fotos/trabajo/animales/t069.webp');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $t('title') ?></title>
     <meta name="description" content="<?= $t('description') ?>">
-    <meta name="theme-color" content="#F3F3F1">
+    <meta name="theme-color" content="#F3F4F5">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Mariana Sketch">
     <meta property="og:title" content="<?= $t('title') ?>">
@@ -286,7 +286,7 @@ $closing = localImage('fotos/trabajo/animales/t069.webp');
         </template>
         <noscript><p><?= $t('noscript') ?> <a href="<?= $instagram ?>">Instagram</a></p></noscript>
     </section>
-    <section id="como-funciona" class="section block block--violet" aria-labelledby="how-title">
+    <section id="como-funciona" class="section block block--blue" aria-labelledby="how-title">
         <div class="wrap split">
             <?php if (isset($studio[0])): ?><img class="split-photo" <?= imageAttributes($studio[0]) ?> alt="<?= $t('studio_alt') ?>" loading="lazy" decoding="async"><?php endif; ?>
             <div>
@@ -310,7 +310,7 @@ $closing = localImage('fotos/trabajo/animales/t069.webp');
                     <?php endforeach; ?>
                 </div>
             </div>
-            <?php if ($closing): ?><img class="split-photo" <?= imageAttributes($closing) ?> alt="" loading="lazy" decoding="async"><?php endif; ?>
+            <?php if ($closing): ?><img class="split-photo split-photo--mono" <?= imageAttributes($closing) ?> alt="<?= $t('closing_alt') ?>" loading="lazy" decoding="async"><?php endif; ?>
         </div>
     </section>
     <dialog id="work-dialog" class="piece" aria-labelledby="piece-title">
@@ -341,7 +341,7 @@ $closing = localImage('fotos/trabajo/animales/t069.webp');
     'locale' => $copy['locale'],
     'loadingPlaces' => $copy['loading_places'],
     'emptyPlaces' => $copy['empty_before'] . 'Instagram' . $copy['empty_after'],
-    'strings' => $copy['js'],
+    'strings' => $copy['js'] + ['book' => $copy['book_nav']],
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
 </body>
 </html>

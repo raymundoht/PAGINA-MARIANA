@@ -57,7 +57,7 @@ foreach (consulta($db, "SELECT estancia_id, estado, COUNT(*) AS total FROM citas
 }
 $conteoEspera = consulta($db, 'SELECT sede_id, COUNT(*) AS total FROM espera WHERE avisado_en IS NULL GROUP BY sede_id')
     ->fetchAll(PDO::FETCH_KEY_PAIR);
-$paleta = ['#E4DFF4', '#D7ECE1', '#F3E0C5', '#F2DCE4', '#D7E9F5', '#E8EAC9', '#E9DEF0', '#F2DACD'];
+$paleta = ['#DCE6F8', '#D7ECE1', '#F3E0C5', '#F2DCE4', '#D3E6E9', '#E8EAC9', '#E9DEF0', '#F2DACD'];
 $colores = [];
 foreach (sedes($db) as $indice => $sede) {
     $colores[$sede['id']] = $paleta[$indice] ?? sprintf('hsl(%d 55%% 86%%)', ($indice * 137) % 360);

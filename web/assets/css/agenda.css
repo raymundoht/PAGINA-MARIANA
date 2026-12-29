@@ -42,7 +42,7 @@
 }
 
 .agenda-progress .is-filled {
-  background: var(--violet);
+  background: var(--blue);
 }
 
 #agenda-step-title {
@@ -51,7 +51,7 @@
 }
 
 #agenda-step-count {
-  color: var(--violet);
+  color: var(--blue);
   font: 650 1rem/1.48 var(--body);
   letter-spacing: normal;
 }
@@ -114,7 +114,7 @@
   inline-size: 18px;
   block-size: 18px;
   margin: 0;
-  accent-color: var(--violet);
+  accent-color: var(--blue);
 }
 
 .agenda .button {
@@ -126,8 +126,8 @@
 
 .agenda .button--solid:not(:disabled) {
   color: var(--white);
-  background: var(--violet);
-  border-color: var(--violet);
+  background: var(--blue);
+  border-color: var(--blue);
 }
 
 .agenda .button--solid:hover:not(:disabled) {
@@ -154,12 +154,12 @@
 
 .agenda-choice:hover,
 .agenda-choice:has(:checked) {
-  border-color: var(--violet);
+  border-color: var(--blue);
   background: var(--pale);
 }
 
 .agenda-choice:has(:focus-visible) {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
 
@@ -188,7 +188,7 @@
 .agenda-note,
 .agenda-wait {
   padding: 16px;
-  border-inline-start: 2px solid var(--violet);
+  border-inline-start: 2px solid var(--blue);
   background: var(--paper);
 }
 
@@ -228,7 +228,7 @@
   display: block;
   inline-size: var(--measure, 0);
   block-size: 2px;
-  background: var(--violet);
+  background: var(--blue);
   content: '';
 }
 
@@ -238,7 +238,7 @@
 .agenda-scale[data-size=nose]::after {
   inline-size: 24px;
   block-size: 0;
-  border-block-start: 2px dashed var(--violet);
+  border-block-start: 2px dashed var(--blue);
 }
 
 .agenda-designs {
@@ -272,7 +272,7 @@
 }
 
 #cover-help.is-required {
-  color: var(--violet);
+  color: var(--blue);
   font-weight: 650;
 }
 
@@ -323,7 +323,7 @@
 
 .agenda #date-grid[aria-invalid=true],
 .agenda #times[aria-invalid=true] {
-  outline: 1px solid var(--violet);
+  outline: 1px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -374,7 +374,7 @@
 .agenda .agenda-edit {
   border-color: transparent;
   padding-inline: 8px;
-  color: var(--violet);
+  color: var(--blue);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -468,3 +468,4 @@
 .agenda-note img { inline-size: 4.5rem; block-size: 4.5rem; object-fit: contain; border-radius: 0.75rem; background: var(--white); }
 .agenda-wait { border: 0; border-radius: 1.1rem; }
 .agenda-review-image { inline-size: 6rem; border-radius: 0.75rem; }
+.agenda-venue-dates > span { display: block; }

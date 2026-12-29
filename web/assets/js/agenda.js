@@ -285,7 +285,10 @@ export function initAgenda({ locale, strings, translate, loadPlaces }) {
 
   function setPlaces(sedes, emptyMessage) {
     venues = new Map(sedes.map((sede) => [String(sede.id), sede]));
-    placeOptions.replaceChildren(...sedes.map((sede) => {
+    // Primero la ciudad que sigue en el viaje; al final, las que no tienen fechas.
+    const firstStay = (sede) => sede.estancias[0]?.inicio ?? '9999';
+    const ordered = [...sedes].sort((a, b) => firstStay(a).localeCompare(firstStay(b)));
+    placeOptions.replaceChildren(...ordered.map((sede) => {
       const label = makeChoice('sede_id', String(sede.id));
       label.querySelector('input').required = true;
       const details = document.createElement('span');
@@ -296,7 +299,11 @@ export function initAgenda({ locale, strings, translate, loadPlaces }) {
       details.append(city, country);
       const dates = document.createElement('span');
       dates.className = 'agenda-venue-dates';
-      dates.textContent = sede.estancias.length ? sede.estancias.map(rangeLabel).join(', ') : strings.announce;
+      dates.append(...(sede.estancias.length ? sede.estancias.map(rangeLabel) : [strings.announce]).map((text) => {
+        const line = document.createElement('span');
+        line.textContent = text;
+        return line;
+      }));
       label.append(details, dates);
       return label;
     }));
@@ -353,11 +360,17 @@ export function initAgenda({ locale, strings, translate, loadPlaces }) {
     layout.hidden = false;
   }
 
-  function selectPlace(id, scroll = false) {
+  function selectPlace(id, scroll = false, startMonth = '') {
     const chosen = venues.get(String(id));
     if (busy || !chosen) return;
     reopen();
     applyPlace(chosen);
+    // Cada estancia abre el calendario en su propio mes, aunque la ciudad se repita en el año.
+    if (months.includes(startMonth) && month !== startMonth && !selectedDay.startsWith(startMonth)) {
+      selectedDay = selectedTime = slotSize = '';
+      invalidateAvailability();
+      month = startMonth;
+    }
     showStep(1, scroll);
     if (scroll) section.scrollIntoView();
   }

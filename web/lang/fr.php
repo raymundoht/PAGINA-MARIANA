@@ -10,6 +10,7 @@ return [
     'where' => 'Où me trouver',
     'tagline' => 'Des tatouages en lignes fines, dessinés à la main.',
     'portrait' => 'Portrait de Mariana en noir et blanc',
+    'closing_alt' => 'Mariana assise sur des marches en pierre, son bras tatoué au premier plan',
     'studio_alt' => 'Mariana tatoue le dos d’une personne dans un studio avec des bibliothèques et des cadres',
     'studio_alt_close' => 'Mariana tatoue de près, avec des gants noirs',
     'process_title' => 'Du dessin à la peau',
@@ -87,7 +88,7 @@ return [
     'similar_help' => 'Prends-le comme référence et raconte-moi ton idée',
     'ask' => 'Demander sur Instagram',
     'ask_help' => 'Ouvre un message à @mariana.sketch',
-    'designs_intro' => 'Mes dessins, prêts à passer sur la peau. Le violet, c’est le calque ; le noir, c’est l’encre. Touche un dessin pour le demander.',
+    'designs_intro' => 'Mes dessins, prêts à passer sur la peau. Le bleu, c’est le calque ; le noir, c’est l’encre. Touche un dessin pour le demander.',
     'work_intro' => 'Des tatouages déjà réalisés. Touche une photo pour la voir en entier ou demander quelque chose de similaire.',
     'piece' => ['design' => 'Ce dessin te plaît ?', 'work' => 'Tu en veux un comme ça ?', 'designNote' => 'Je te dis s’il est encore disponible avant de confirmer.', 'workNote' => 'Chaque tatouage appartient à la personne qui le porte. Je peux t’en créer un à partir de celui-ci.'],
     'js' => [

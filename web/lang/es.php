@@ -10,6 +10,7 @@ return [
     'where' => 'Dónde estoy',
     'tagline' => 'Tatuajes de línea fina, dibujados a mano.',
     'portrait' => 'Retrato de Mariana en blanco y negro',
+    'closing_alt' => 'Mariana sentada en unos escalones de piedra, con el brazo tatuado al frente',
     'studio_alt' => 'Mariana tatúa la espalda de una persona en un estudio con libreros y cuadros',
     'studio_alt_close' => 'Mariana tatúa de cerca, con guantes negros',
     'process_title' => 'Del dibujo a la piel',
@@ -87,7 +88,7 @@ return [
     'similar_help' => 'Úsalo como referencia y cuéntame tu idea',
     'ask' => 'Preguntar por Instagram',
     'ask_help' => 'Abre un mensaje con @mariana.sketch',
-    'designs_intro' => 'Dibujos míos listos para llevar a la piel. El violeta es el calco y el negro, la tinta. Toca uno para pedirlo.',
+    'designs_intro' => 'Dibujos míos listos para llevar a la piel. El azul es el calco y el negro, la tinta. Toca uno para pedirlo.',
     'work_intro' => 'Tatuajes ya hechos en piel. Toca uno para verlo completo o pedir algo parecido.',
     'piece' => ['design' => '¿Te gusta este diseño?', 'work' => '¿Quieres uno así?', 'designNote' => 'Te confirmo si sigue disponible antes de cerrar la cita.', 'workNote' => 'Cada tatuaje es de quien lo lleva. Puedo hacerte uno propio a partir de este.'],
     'js' => [

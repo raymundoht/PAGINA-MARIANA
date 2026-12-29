@@ -7,6 +7,16 @@ const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long
 const dateRange = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const formatDate = (date, formatter = shortDate) => formatter.format(new Date(`${date}T00:00:00Z`));
 
+// El año solo se escribe cuando la estancia cruza de un año a otro.
+function rangeText({ inicio, fin }) {
+  const formatter = inicio.slice(0, 4) === fin.slice(0, 4) ? shortDate : dateRange;
+  const sameMonth = inicio.slice(0, 7) === fin.slice(0, 7) && !locale.startsWith('en');
+  return translate('date_range', {
+    start: sameMonth ? String(Number(inicio.slice(8))) : formatDate(inicio, formatter),
+    end: formatDate(fin, formatter),
+  });
+}
+
 function fitHeroName() {
   const name = document.querySelector('.hero-name');
   const title = name.parentElement;
@@ -54,7 +64,7 @@ function renderPlaces({ hoy, sedes }) {
     row.querySelector('.stay-city').textContent = sede.ciudad;
     row.querySelector('.stay-country').textContent = sede.pais;
     row.querySelector('.stay-dates').textContent = stay
-      ? translate('date_range', { start: formatDate(stay.inicio, dateRange), end: formatDate(stay.fin, dateRange) })
+      ? rangeText(stay)
       : strings.announce;
     const here = row.querySelector('.stay-here');
     if (stay && hoy && String(hoy.sede_id) === String(sede.id) && hoy.hasta === stay.fin) {
@@ -62,9 +72,10 @@ function renderPlaces({ hoy, sedes }) {
       here.hidden = false;
     }
     const link = row.querySelector('a');
-    link.textContent = stay ? translate('book_at', { city: sede.ciudad }) : strings.notify_me;
+    link.textContent = stay ? strings.book : strings.notify_me;
+    if (stay) link.setAttribute('aria-label', translate('book_at', { city: sede.ciudad }));
     link.hidden = false;
-    link.addEventListener('click', () => agenda.selectPlace(String(sede.id), true));
+    link.addEventListener('click', () => agenda.selectPlace(String(sede.id), true, stay?.inicio.slice(0, 7)));
     return row;
   }));
   placesEmpty.hidden = stays.length > 0;
