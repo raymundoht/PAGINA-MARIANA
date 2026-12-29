@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../app/api.php';
+require __DIR__ . '/../app/fotos.php';
+require __DIR__ . '/../app/seguridad.php';
+
+endpoint_json('POST', static function (): never {
+    $config = configuracion();
+    $db = conectar($config['db']);
+    limitar_reservas($db, hash_ip($config['secreto']));
+    if (post_excede_limite_php()) {
+        throw new AgendaError('validacion', ['fotos' => 'peso']);
+    }
+    [, $errores] = validar_cita($_POST);
+    [$fotos, $erroresFotos] = validar_fotos($_FILES['fotos'] ?? null);
+    if ($errores || $erroresFotos) {
+        throw new AgendaError('validacion', $errores + $erroresFotos);
+    }
+    $archivos = guardar_fotos($fotos);
+    try {
+        $cita = crear_cita($db, $_POST, $archivos);
+    } catch (Throwable $error) {
+        borrar_fotos($archivos);
+        throw $error;
+    }
+    unset($cita['id']);
+    json_respuesta($cita, 201);
+});

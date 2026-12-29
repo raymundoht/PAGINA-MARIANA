@@ -1,0 +1,5 @@
+web/config.php
+web/storage/fotos/*
+!web/storage/fotos/.htaccess
+.DS_Store
+dist/
