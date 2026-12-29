@@ -221,3 +221,60 @@ function desbloquear_dia(PDO $db, string $fecha): void
     }
     cambio_agenda($db, fn () => consulta($db, 'DELETE FROM bloqueos WHERE fecha = ?', [$fecha]));
 }
+
+// Cierra varios días. Un día que ya estaba cerrado conserva su motivo.
+function bloquear_periodo(PDO $db, string $inicio, string $fin, string $motivo, string $hoy): int
+{
+    $errores = [];
+    $motivo = validar_texto(['motivo' => $motivo], 'motivo', 255, false, $errores) ?: 'Vacaciones';
+    if (!fecha_valida($inicio)) {
+        $errores['fecha_inicio'] = 'invalido';
+    }
+    if (!fecha_valida($fin) || $fin < $inicio || $fin < $hoy) {
+        $errores['fecha_fin'] = 'invalido';
+    }
+    if ($errores) {
+        throw new AgendaError('validacion', $errores);
+    }
+    $primero = new DateTimeImmutable(max($inicio, $hoy), new DateTimeZone('UTC'));
+    $dias = (int) $primero->diff(new DateTimeImmutable($fin, new DateTimeZone('UTC')))->days + 1;
+    if ($dias > 366) {
+        throw new AgendaError('validacion', ['fecha_fin' => 'invalido']);
+    }
+    cambio_agenda($db, function () use ($db, $primero, $dias, $motivo): void {
+        for ($i = 0; $i < $dias; $i++) {
+            consulta($db, 'INSERT INTO bloqueos (fecha, motivo) VALUES (?, ?) ON DUPLICATE KEY UPDATE fecha = fecha',
+                [$primero->modify("+$i day")->format('Y-m-d'), $motivo]);
+        }
+    });
+    return $dias;
+}
+
+function desbloquear_periodo(PDO $db, string $inicio, string $fin, string $motivo): void
+{
+    if (!fecha_valida($inicio) || !fecha_valida($fin) || $fin < $inicio) {
+        throw new AgendaError('validacion', ['fecha' => 'invalido']);
+    }
+    cambio_agenda($db, fn () => consulta($db, 'DELETE FROM bloqueos WHERE fecha BETWEEN ? AND ? AND motivo = ?', [$inicio, $fin, $motivo]));
+}
+
+// Días cerrados desde hoy, juntando los seguidos con el mismo motivo, y las citas activas que caen dentro.
+function periodos_bloqueados(PDO $db, string $hoy): array
+{
+    $periodos = [];
+    foreach (consulta($db, 'SELECT fecha, motivo FROM bloqueos WHERE fecha >= ? ORDER BY fecha', [$hoy])->fetchAll() as $dia) {
+        $ultimo = array_key_last($periodos);
+        if ($ultimo !== null && $periodos[$ultimo]['motivo'] === $dia['motivo']
+            && (new DateTimeImmutable($periodos[$ultimo]['fin'], new DateTimeZone('UTC')))->modify('+1 day')->format('Y-m-d') === $dia['fecha']) {
+            $periodos[$ultimo]['fin'] = $dia['fecha'];
+        } else {
+            $periodos[] = ['inicio' => $dia['fecha'], 'fin' => $dia['fecha'], 'motivo' => $dia['motivo'], 'citas' => []];
+        }
+    }
+    foreach ($periodos as &$periodo) {
+        $periodo['citas'] = consulta($db, "SELECT c.*, s.nombre AS sede FROM citas c JOIN sedes s ON s.id = c.sede_id
+            WHERE c.fecha BETWEEN ? AND ? AND c.estado IN ('pendiente','confirmada') ORDER BY c.fecha, c.hora",
+            [$periodo['inicio'], $periodo['fin']])->fetchAll();
+    }
+    return $periodos;
+}

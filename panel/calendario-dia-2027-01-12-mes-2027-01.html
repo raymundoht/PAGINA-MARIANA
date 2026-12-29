@@ -8,8 +8,8 @@
 <title>Calendario | Agenda Mariana</title>
 <script src="../muestra/muestra.js?v=5fb3660b"></script>
 <link rel="apple-touch-icon" href="../web/assets/panel/icono-192.png">
-<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798556758">
-<script src="../web/assets/panel/panel.js?v=1798555727" defer></script>
+<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798557589">
+<script src="../web/assets/panel/panel.js?v=1798557538" defer></script>
 </head>
 <body class="pagina-panel">
 <a class="salto" href="#contenido">Ir al contenido</a>
@@ -22,8 +22,23 @@
     <form class="salir-barra" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
 </nav>
 <main id="contenido" class="contenido">
-<header class="cabecera-pagina"><h1>Calendario</h1></header>
-<section class="viajes" aria-label="Línea de viajes">
+<header class="cabecera-pagina cabecera-calendario">
+    <h1>Calendario</h1>
+        <a class="principal" href="calendario-vacaciones-1.html#vacaciones" data-dialogo>Poner vacaciones</a></header>
+<dialog id="vacaciones" aria-labelledby="titulo-vacaciones">    <h2 id="titulo-vacaciones">¿Cuándo descansas?</h2>
+    <p>Nadie podrá pedir cita en esos días, en ninguna ciudad.</p>
+    <form method="post" action="calendario.php" class="formulario" data-periodo>
+                <div class="pareja">
+            <label>Primer día<input name="inicio" type="date" min="2026-12-29" required></label>
+            <label>Último día<input name="fin" type="date" min="2026-12-29" required></label>
+        </div>
+        <label>Motivo (solo lo ves tú)<input name="motivo" maxlength="255" placeholder="Vacaciones"></label>
+        <p class="grafito">Si ya tienes citas en esos días no se borran: te las mostramos para que las muevas.</p>
+        <div class="acciones">
+            <button class="principal" name="accion" value="cerrar_periodo">Cerrar esos días</button>
+            <button formmethod="dialog" formnovalidate>Cancelar</button>        </div>
+    </form>
+</dialog><section class="viajes" aria-label="Línea de viajes">
     <h2>Viajes</h2>
         <ol class="linea-viajes">
                     <li class="viaje" style="--sede-fondo:#E4DFF4">
@@ -38,6 +53,21 @@
                 <p>0 confirmadas, 0 por responder, 0 en espera</p>
             </li>
             </ol>
+    </section>
+<section class="cerrados" id="cerrados" aria-labelledby="titulo-cerrados">
+    <h2 id="titulo-cerrados">Días que descansas</h2>
+        <div class="renglon-lugar">
+        <div>
+            <strong>Vacaciones</strong>
+            <p>Del 18 al 23 de enero de 2027</p>
+        </div>
+        <form method="post" action="calendario.php">
+                        <input type="hidden" name="inicio" value="2027-01-18">
+            <input type="hidden" name="fin" value="2027-01-23">
+            <input type="hidden" name="motivo" value="Vacaciones">
+            <button name="accion" value="abrir_periodo" aria-label="Volver a abrir: del 18 al 23 de enero de 2027">Volver a abrir</button>
+        </form>
+    </div>
     </section>
 <div class="encabezado-mes" id="mes">
     <h2 class="turno-grande">Enero de 2027</h2>
@@ -174,47 +204,47 @@
                 </td>
                             </tr>
             <tr>
-                                    <td class="en-estancia"
+                                    <td class="en-estancia dia-bloqueado"
                     style="--sede-fondo:#E4DFF4">
                     <a href="calendario-dia-2027-01-18-mes-2027-01.html#dia"
-                        aria-label="lunes 18 de enero, Chihuahua, 0 citas" >
+                        aria-label="lunes 18 de enero, Chihuahua, cerrado, 0 citas" >
                         <span class="numero-dia">18</span>
-                        <span class="ciudad-dia">Chihuahua</span>                                                                    </a>
+                        <span class="ciudad-dia">Chihuahua</span>                                                <span class="bloqueado-texto">Cerrado</span>                    </a>
                 </td>
-                                                <td class="en-estancia"
+                                                <td class="en-estancia dia-bloqueado"
                     style="--sede-fondo:#E4DFF4">
                     <a href="calendario-dia-2027-01-19-mes-2027-01.html#dia"
-                        aria-label="martes 19 de enero, Chihuahua, 0 citas" >
+                        aria-label="martes 19 de enero, Chihuahua, cerrado, 0 citas" >
                         <span class="numero-dia">19</span>
-                        <span class="ciudad-dia">Chihuahua</span>                                                                    </a>
+                        <span class="ciudad-dia">Chihuahua</span>                                                <span class="bloqueado-texto">Cerrado</span>                    </a>
                 </td>
-                                                <td class="en-estancia"
+                                                <td class="en-estancia dia-bloqueado"
                     style="--sede-fondo:#E4DFF4">
                     <a href="calendario-dia-2027-01-20-mes-2027-01.html#dia"
-                        aria-label="miércoles 20 de enero, Chihuahua, 0 citas" >
+                        aria-label="miércoles 20 de enero, Chihuahua, cerrado, 0 citas" >
                         <span class="numero-dia">20</span>
-                        <span class="ciudad-dia">Chihuahua</span>                                                                    </a>
+                        <span class="ciudad-dia">Chihuahua</span>                                                <span class="bloqueado-texto">Cerrado</span>                    </a>
                 </td>
-                                                <td class="en-estancia"
+                                                <td class="en-estancia dia-bloqueado"
                     style="--sede-fondo:#E4DFF4">
                     <a href="calendario-dia-2027-01-21-mes-2027-01.html#dia"
-                        aria-label="jueves 21 de enero, Chihuahua, 0 citas" >
+                        aria-label="jueves 21 de enero, Chihuahua, cerrado, 0 citas" >
                         <span class="numero-dia">21</span>
-                        <span class="ciudad-dia">Chihuahua</span>                                                                    </a>
+                        <span class="ciudad-dia">Chihuahua</span>                                                <span class="bloqueado-texto">Cerrado</span>                    </a>
                 </td>
-                                                <td class="en-estancia"
+                                                <td class="en-estancia dia-bloqueado"
                     style="--sede-fondo:#E4DFF4">
                     <a href="calendario-dia-2027-01-22-mes-2027-01.html#dia"
-                        aria-label="viernes 22 de enero, Chihuahua, 0 citas" >
+                        aria-label="viernes 22 de enero, Chihuahua, cerrado, 0 citas" >
                         <span class="numero-dia">22</span>
-                        <span class="ciudad-dia">Chihuahua</span>                                                                    </a>
+                        <span class="ciudad-dia">Chihuahua</span>                                                <span class="bloqueado-texto">Cerrado</span>                    </a>
                 </td>
-                                                <td class="en-estancia"
+                                                <td class="en-estancia dia-bloqueado"
                     style="--sede-fondo:#E4DFF4">
                     <a href="calendario-dia-2027-01-23-mes-2027-01.html#dia"
-                        aria-label="sábado 23 de enero, Chihuahua, 0 citas" >
+                        aria-label="sábado 23 de enero, Chihuahua, cerrado, 0 citas" >
                         <span class="numero-dia">23</span>
-                        <span class="ciudad-dia">Chihuahua</span>                                                                    </a>
+                        <span class="ciudad-dia">Chihuahua</span>                                                <span class="bloqueado-texto">Cerrado</span>                    </a>
                 </td>
                                                 <td class="en-estancia"
                     style="--sede-fondo:#E4DFF4">
@@ -280,14 +310,14 @@
 <ul class="leyenda-calendario" aria-label="Leyenda">
             <li><span class="muestra-calendario" style="--sede-fondo:#E4DFF4"></span>Chihuahua</li>
         <li><span class="muestra-calendario"></span>Sin lugar</li>
-    <li><span class="muestra-calendario dia-bloqueado"></span>Día bloqueado</li>
+    <li><span class="muestra-calendario dia-bloqueado"></span>Día cerrado</li>
 </ul>
 <section id="dia" class="detalle-dia" aria-label="Detalle del día">
     <h2>Martes 12 de enero de 2027</h2>
     <p>Chihuahua, Chihuahua</p>
             <p class="vacio">No hay citas para este día. Puedes crear una cita manual.</p>    <p><a class="boton" href="nueva-fecha-2027-01-12-sede-1.html">Crear cita para este día</a></p>    <form method="post" action="calendario.php?mes=2027-01&amp;dia=2027-01-12#dia" class="formulario">
-                            <label>Motivo del bloqueo (opcional)<input name="motivo" maxlength="255"></label>
-                        <button name="accion" value="bloquear">Bloquear este día</button>
+                            <label>Motivo (opcional, solo lo ves tú)<input name="motivo" maxlength="255"></label>
+                        <button name="accion" value="bloquear">Cerrar este día</button>
             </form>
 </section>
     <form class="salir-movil" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>

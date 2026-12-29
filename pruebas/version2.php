@@ -69,3 +69,26 @@ marcar_espera_avisada($db, $idEspera);
 registrar_espera($db, $contacto);
 igual(3, (int) consulta($db, 'SELECT COUNT(*) FROM espera')->fetchColumn());
 igual(2, (int) consulta($db, 'SELECT COUNT(*) FROM espera WHERE avisado_en IS NULL')->fetchColumn());
+
+// Vacaciones: el periodo cierra la agenda, respeta otros motivos y se quita completo.
+$hoyPrueba = '2027-01-01';
+consulta($db, 'DELETE FROM bloqueos');
+$antes = disponibilidad($db, $chi, '2027-01', $ahora);
+bloquear_dia($db, '2027-01-07', 'Médico');
+igual(4, bloquear_periodo($db, '2027-01-05', '2027-01-08', '', $hoyPrueba));
+foreach (['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'] as $cerrado) {
+    igual(false, isset(disponibilidad($db, $chi, '2027-01', $ahora)[$cerrado]));
+}
+falla('ocupado', fn () => crear_cita($db, array_replace($base, ['fecha' => '2027-01-06']), [], false, $ahora));
+igual([['2027-01-05', '2027-01-06', 'Vacaciones'], ['2027-01-07', '2027-01-07', 'Médico'], ['2027-01-08', '2027-01-08', 'Vacaciones']],
+    array_map(static fn (array $p): array => [$p['inicio'], $p['fin'], $p['motivo']], periodos_bloqueados($db, $hoyPrueba)));
+desbloquear_periodo($db, '2027-01-05', '2027-01-08', 'Vacaciones');
+igual('Médico', consulta($db, 'SELECT motivo FROM bloqueos')->fetchColumn());
+desbloquear_dia($db, '2027-01-07');
+igual($antes, disponibilidad($db, $chi, '2027-01', $ahora));
+bloquear_periodo($db, $dia['fecha'], $dia['fecha'], 'Viaje', $hoyPrueba);
+igual([$reagendable['id']], array_map(static fn (array $c): int => (int) $c['id'], periodos_bloqueados($db, $hoyPrueba)[0]['citas']));
+igual('confirmada', obtener_cita($db, $reagendable['id'])['estado']);
+foreach ([['2027-01-08', '2027-01-05'], ['2026-12-01', '2026-12-05'], ['2027-01-05', '2028-06-01'], ['', '2027-01-05']] as [$desde, $hasta]) {
+    falla('validacion', fn () => bloquear_periodo($db, $desde, $hasta, '', $hoyPrueba));
+}

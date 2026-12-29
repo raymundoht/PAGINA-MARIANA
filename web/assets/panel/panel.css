@@ -539,3 +539,16 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
     @view-transition { navigation: none; }
     *, ::backdrop { animation: none !important; transition: none !important; }
 }
+
+.cabecera-calendario { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.cerrados { margin-bottom: var(--s6); scroll-margin-top: var(--s4); }
+.cerrados > h2 { margin-bottom: var(--s3); }
+.citas-por-mover { display: grid; justify-items: start; gap: var(--s2); margin: -.1rem 0 1rem; padding: 1rem 1.25rem; border-radius: 20px; background: #f6e3dd; color: #7c3323; }
+.citas-por-mover .boton { background: var(--blanco); }
+.citas-por-mover .boton:hover { background: var(--calco); }
+/* Un día cerrado se distingue de un vistazo, sin depender solo del texto. */
+.calendario td.dia-bloqueado, .muestra-calendario.dia-bloqueado { background: repeating-linear-gradient(135deg, #dcdbd8 0 5px, #ecebe8 5px 10px); }
+.calendario .dia-bloqueado .numero-dia { color: var(--grafito); text-decoration: line-through; }
+.calendario .bloqueado-texto { padding-inline: 6px; border-radius: 99rem; }
+.cerrados button { white-space: nowrap; }
+@media (max-width: 599px) { .calendario .bloqueado-texto { padding-inline: 3px; font-size: .62rem; white-space: nowrap; } }

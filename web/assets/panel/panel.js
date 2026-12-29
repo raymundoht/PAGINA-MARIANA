@@ -68,3 +68,14 @@ if (horarios) {
 
     actualizar();
 }
+
+// El último día nunca puede quedar antes del primero.
+document.querySelectorAll("[data-periodo]").forEach((formulario) => {
+    const { inicio, fin } = formulario.elements;
+    inicio.addEventListener("change", () => {
+        fin.min = inicio.value || inicio.min;
+        if (!fin.value || fin.value < fin.min) {
+            fin.value = fin.min;
+        }
+    });
+});
