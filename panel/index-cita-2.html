@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es" data-panel>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F3F3F1">
+<title>Citas | Agenda Mariana</title>
+<script src="../muestra/muestra.js?v=5fb3660b"></script>
+<link rel="apple-touch-icon" href="../web/assets/panel/icono-192.png">
+<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798556758">
+<script src="../web/assets/panel/panel.js?v=1798555727" defer></script>
+</head>
+<body class="pagina-panel">
+<a class="salto" href="#contenido">Ir al contenido</a>
+<nav class="barra" aria-label="Agenda">
+    <span class="marca">Agenda Mariana</span>
+    <a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Citas</span><b class="globo">1<i class="oculto"> por responder</i></b></a>
+    <a href="calendario.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
+    <a href="lugares.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
+    <a href="nueva.html" class="principal" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
+    <form class="salir-barra" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
+</nav>
+<main id="contenido" class="contenido">
+<article class="detalle-cita">
+    <div class="acciones">
+        <a class="boton" href="index.html">Volver a citas</a>
+            </div>
+    <section class="detalle-seccion" aria-label="Fotos de referencia">
+                <div class="referencias">
+                            <a href="../web/fotos/trabajo/sillas/t114.webp" target="_blank" rel="noopener">
+                    <img src="../web/fotos/trabajo/sillas/t114.webp" alt="Referencia 1">
+                </a>
+                    </div>
+            </section>
+    <header class="detalle-cabecera">
+        <h1>Leo Prueba</h1>
+        <p class="turno-grande">martes 5 de enero de 2027, 11:00 a 17:00</p>
+        <p>Chihuahua <span class="estado estado-pendiente">Pendiente</span></p>
+    </header>
+    <dl class="ficha">
+        <div><dt>Tipo</dt><dd>Cover-up</dd></div>
+        <div><dt>Zona del cuerpo</dt><dd>Hombro izquierdo</dd></div>
+        <div><dt>Tamaño</dt><dd>Más de 12 cm</dd></div>
+        <div><dt>Teléfono</dt><dd><a href="tel:+526145550103">+526145550103</a></dd></div>
+                <div><dt>Folio</dt><dd>MPVGXL9E</dd></div>
+    </dl>
+    <section class="detalle-seccion">
+        <h2>Idea</h2>
+        <p class="multilinea">Cubrir un nombre viejo con una silla</p>
+    </section>
+    <section class="detalle-seccion" aria-label="Acciones de cita">
+        <div class="acciones">
+                                    <a class="principal" href="index-aceptar-1-cita-2.html#aceptar-2" data-dialogo>Aceptar</a>
+        <dialog id="aceptar-2" aria-labelledby="titulo-aceptar-2">
+            <h3 id="titulo-aceptar-2">¿Cuánto tiempo necesitas?</h3>
+        <p>Leo Prueba, 11:00 en Chihuahua</p>
+        <form method="post" action="index.php?cita=2" class="formulario" data-aceptar>
+                        <label>Duración<select name="duracion">
+                                <option value="60" data-conflicto="" >1 h</option>
+                                <option value="120" data-conflicto="" >2 h</option>
+                                <option value="180" data-conflicto="" >3 h</option>
+                                <option value="240" data-conflicto="" >4 h</option>
+                                <option value="360" data-conflicto="" selected>6 h (estimada)</option>
+                                <option value="480" data-conflicto="" >Todo el día</option>
+                            </select></label>
+            <p class="aviso-error-texto" role="status" data-conflicto-actual></p>
+            <div class="acciones">
+                <button class="principal" name="accion" value="aceptar">Confirmar cita</button>
+                <button formmethod="dialog">Cerrar</button>            </div>
+        </form>
+    </dialog>                    <a class="boton" href="reagendar-cita-2-proponer-1.html">Proponer otra fecha</a>
+                                        <a class="boton" href="reagendar-cita-2.html">Reagendar</a>
+                                        <a class="boton" href="index-cancelar-1-cita-2.html#cancelar" data-dialogo>Rechazar</a>
+                    </div>
+                <dialog id="cancelar" aria-labelledby="titulo-cancelar">            <h3 id="titulo-cancelar">¿Rechazar la solicitud de Leo Prueba?</h3>
+            <p>El turno quedará libre.</p>
+            <div class="acciones">
+                <form method="dialog"><button autofocus>Conservar</button></form>                <form method="post" action="index.php?cita=2">                    <button name="accion" value="rechazar">Rechazar solicitud</button>
+                </form>
+            </div>
+        </dialog>            </section>
+    <section class="detalle-seccion" id="whatsapp">
+        <h2>WhatsApp</h2>
+        <nav class="vistas" aria-label="Elegir mensaje de WhatsApp">
+                        <a href="index-cita-2-wa-informacion.html#whatsapp" aria-current="true">Pedir más información</a>
+                        <a href="index-cita-2-wa-proponer.html#whatsapp" >Proponer otra fecha</a>
+                        <a href="index-cita-2-wa-rechazar.html#whatsapp" >No puedo tomarlo</a>
+                    </nav>
+            <form method="post" action="whatsapp.php" class="formulario editor-mensaje" data-editor-mensaje>
+                <input type="hidden" name="cita" value="2">
+        <input type="hidden" name="tipo" value="informacion">        <label>Mensaje<textarea name="mensaje" rows="5" maxlength="2000" required>Hi Leo Prueba! It’s Mariana. Could you send me more details about your tattoo idea and a photo of the area?</textarea></label>
+                        <button>Abrir WhatsApp</button>
+    </form>
+        </section>
+    <form method="post" action="index.php?cita=2" class="formulario detalle-seccion">
+                <label>Notas privadas<textarea name="notas" rows="4" maxlength="10000"></textarea></label>
+        <button name="accion" value="notas">Guardar notas</button>
+    </form>
+</article>
+    <form class="salir-movil" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
+    </main>
+</body>
+</html>

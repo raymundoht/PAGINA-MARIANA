@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es" data-panel>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F3F3F1">
+<title>Lugares | Agenda Mariana</title>
+<script src="../muestra/muestra.js?v=5fb3660b"></script>
+<link rel="apple-touch-icon" href="../web/assets/panel/icono-192.png">
+<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798556758">
+<script src="../web/assets/panel/panel.js?v=1798555727" defer></script>
+</head>
+<body class="pagina-panel">
+<a class="salto" href="#contenido">Ir al contenido</a>
+<nav class="barra" aria-label="Agenda">
+    <span class="marca">Agenda Mariana</span>
+    <a href="index.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Citas</span><b class="globo">1<i class="oculto"> por responder</i></b></a>
+    <a href="calendario.html" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
+    <a href="lugares.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
+    <a href="nueva.html" class="principal" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
+    <form class="salir-barra" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
+</nav>
+<main id="contenido" class="contenido">
+<header class="cabecera-pagina"><h1>Lugares</h1></header>
+
+    <section class="seccion-lugares">
+        <div class="cabecera-seccion"><h2>Estancias próximas</h2><a class="principal" href="lugares-estancia-nueva.html">Crear estancia</a></div>
+                        <div class="renglon-lugar">
+            <div><strong>Chihuahua</strong>
+            <p>Del 29 de diciembre de 2026 al 31 de enero de 2027</p>
+            <p>lunes a sábado <span class="horas">11:00 14:00 17:00</span></p></div>
+            <a class="boton" href="lugares-estancia-1.html">Editar estancia</a>
+        </div>
+                <div class="renglon-lugar">
+            <div><strong>Nueva York</strong>
+            <p>Del 10 al 24 de febrero de 2027</p>
+            <p>lunes a viernes <span class="horas">12:00 15:00 18:00</span></p></div>
+            <a class="boton" href="lugares-estancia-2.html">Editar estancia</a>
+        </div>
+                    </section>
+    <section class="seccion-lugares">
+        <div class="cabecera-seccion"><h2>Sedes</h2><a class="boton" href="lugares-sede-nueva.html">Crear sede</a></div>
+                        <div class="renglon-lugar">
+            <div><strong>Chihuahua</strong>
+            <p>Chihuahua, México</p>
+            <p class="grafito">Activa</p></div>
+            <a class="boton" href="lugares-sede-1.html">Editar sede</a>
+        </div>
+                <div class="renglon-lugar">
+            <div><strong>Nueva York</strong>
+            <p>Nueva York, Estados Unidos</p>
+            <p class="grafito">Activa</p></div>
+            <a class="boton" href="lugares-sede-2.html">Editar sede</a>
+        </div>
+                <div class="renglon-lugar">
+            <div><strong>Francia</strong>
+            <p>París, Francia</p>
+            <p class="grafito">Activa</p></div>
+            <a class="boton" href="lugares-sede-3.html">Editar sede</a>
+        </div>
+            </section>
+    <section class="seccion-lugares" id="espera">
+        <h2>Lista de espera</h2>
+                        <section class="espera-sede">
+            <h3>Chihuahua (0)</h3>
+            <p class="grafito">Sin contactos por avisar.</p>                                </section>
+                <section class="espera-sede">
+            <h3>Nueva York (0)</h3>
+            <p class="grafito">Sin contactos por avisar.</p>                                </section>
+                <section class="espera-sede">
+            <h3>Francia (1)</h3>
+                        <p class="grafito">Aún no hay turnos libres para avisar.</p>                        <article class="contacto-espera">
+                <div><strong>Luc Prueba</strong>
+                    <p class="grafito">Hace menos de 1 h</p>
+                </div>
+                                <form method="post" action="lugares.php#espera">
+                                        <input type="hidden" name="espera" value="1">
+                    <button name="accion" value="avisado">Marcar como avisado</button>
+                </form>
+            </article>
+                    </section>
+            </section>
+    <form class="salir-movil" action="salir.php" method="post"><button class="texto-boton">Cerrar sesión</button></form>
+    </main>
+</body>
+</html>

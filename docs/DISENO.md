@@ -86,3 +86,6 @@ Sin lupa.
 - Fotos de trabajo en blanco y negro; toman color al pasar el cursor, al llegar al centro en celular y al abrirse.
 - Movimiento: la foto tocada crece hasta el menú (View Transitions), los filtros reacomodan, los pasos del formulario se deslizan, el ave se entinta al bajar. Sin soporte o con movimiento reducido, el cambio es inmediato.
 - Panel: primero la próxima cita, luego solicitudes con la referencia en grande; menú con iconos.
+
+## Muestra en GitHub Pages
+GitHub Pages no ejecuta PHP. `index.html`, `en.html`, `fr.html`, `panel/` y `muestra/` son una copia navegable con datos inventados. No se editan a mano: se regeneran con `python3 herramientas/exportar_muestra.py` y el servidor local encendido. El sistema real es `web/` y va en Hostinger.
