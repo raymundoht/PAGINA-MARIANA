@@ -1,25 +1,28 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../app/panel.php';
+require __DIR__ . '/../app/mensajes.php';
 
 usuario_panel();
 $metodo = metodo_panel();
 $db = db_panel();
+$ahora = new DateTimeImmutable();
 $sede = id_valido($_GET['sede'] ?? null);
 $busqueda = texto($_GET['q'] ?? '');
 if (strlen($busqueda) > 400 || !preg_match('//u', $busqueda)) {
     $busqueda = '';
 }
-$vista = $_GET['vista'] ?? 'proximas';
-if (!in_array($vista, ['proximas', 'pasadas', 'canceladas'], true)) {
-    $vista = 'proximas';
+$vistas = ['pendientes' => 'Por responder', 'proximas' => 'Próximas', 'historial' => 'Pasadas y canceladas'];
+$vista = $_GET['vista'] ?? 'inicio';
+if (!is_string($vista) || !isset($vistas[$vista])) {
+    $vista = 'inicio';
 }
-$filtros = array_filter(['sede' => $sede, 'q' => $busqueda, 'vista' => $vista === 'proximas' ? null : $vista],
+$filtros = array_filter(['sede' => $sede, 'q' => $busqueda, 'vista' => $vista === 'inicio' ? null : $vista],
     static fn ($valor) => $valor !== null && $valor !== '');
 $id = id_valido($_GET['cita'] ?? null);
 $listaUrl = url_panel('index.php', $filtros);
-$detalleUrl = url_panel('index.php', $filtros + ['cita' => $id]);
+$detalleParams = $filtros + ['cita' => $id];
+$detalleUrl = url_panel('index.php', $detalleParams);
 $cita = $id === null ? null : obtener_cita($db, $id);
 if ($id !== null && $cita === null) {
     responder_error(404);
@@ -28,153 +31,299 @@ if ($metodo === 'POST') {
     if ($cita === null) {
         responder_error(404);
     }
-    post_panel($detalleUrl, function () use ($db, $id): string {
-        $accion = $_POST['accion'] ?? '';
+    $accion = $_POST['accion'] ?? '';
+    if ($accion === 'aceptar') {
+        $duracion = texto($_POST['duracion'] ?? '');
+        $volver = url_panel('index.php', $detalleParams + ['aceptar' => 1, 'duracion' => (int) $duracion]);
+        csrf_panel($volver);
+        try {
+            aceptar_cita($db, $id, $duracion);
+            flash('Cita confirmada');
+            redirigir(url_panel('index.php', $detalleParams + ['wa' => 'confirmar', 'confirmada' => 1]));
+        } catch (AgendaError $error) {
+            flash(mensaje_agenda($error), true);
+        } catch (Throwable $error) {
+            error_log('No se pudo aceptar una cita: ' . $error::class);
+            flash('No se pudo aceptar la cita. Vuelve a intentarlo.', true);
+        }
+        redirigir($volver);
+    }
+    $destino = $accion === 'rechazar' ? url_panel('index.php', $detalleParams + ['wa' => 'rechazar']) . '#whatsapp' : $detalleUrl;
+    post_panel($destino, function () use ($db, $id, $accion): string {
         if ($accion === 'notas') {
             guardar_notas($db, $id, $_POST['notas'] ?? '');
-            return 'Guardaste las notas privadas.';
+            return 'Notas guardadas.';
         }
-        $mensaje = match ($accion) {
-            'confirmada' => 'Confirmaste la cita.',
-            'realizada' => 'Marcaste la cita como realizada.',
-            'cancelada' => 'Cancelaste la cita. La hora quedó libre.',
+        [$estado, $origenes, $mensaje] = match ($accion) {
+            'reactivar' => ['confirmada', ['cancelada'], 'Cita reactivada.'],
+            'realizada' => ['realizada', ['confirmada'], 'Cita marcada como realizada.'],
+            'cancelada' => ['cancelada', ['confirmada', 'realizada'], 'Cita cancelada. La hora quedó libre.'],
+            'rechazar' => ['cancelada', ['pendiente'], 'Solicitud rechazada. La hora quedó libre.'],
             default => throw new AgendaError('validacion'),
         };
-        cambiar_estado($db, $id, $accion);
+        cambiar_estado($db, $id, $estado, estadosOrigen: $origenes);
         return $mensaje;
     });
 }
 
-$hoy = sede_de_hoy($db, soloActivas: false);
-$citas = listar_citas($db, $sede, $busqueda, $vista);
-$confirmar = ($_GET['confirmar'] ?? '') === 'cancelar' && $cita !== null && $cita['estado'] !== 'cancelada';
-inicio_panel('Citas', 'citas');
-?>
-<header class="cabecera-pagina">
-    <h1>Citas</h1>
-    <p class="ubicacion"><?= $hoy ? 'Hoy estás en ' . e($hoy['ciudad']) . ', hasta el ' . e(fecha_es($hoy['hasta'])) : 'Hoy no tienes estancia abierta' ?></p>
-</header>
-<div class="citas-columnas<?= $cita ? ' con-detalle' : '' ?>">
-    <section class="lista-citas" aria-label="Lista de citas">
-        <nav class="vistas" aria-label="Vistas de citas">
-        <?php foreach (['proximas' => 'Agenda', 'pasadas' => 'Pasadas', 'canceladas' => 'Canceladas'] as $clave => $etiqueta): ?>
-            <a href="<?= e(url_panel('index.php', array_replace($filtros, ['vista' => $clave]))) ?>" <?= $vista === $clave ? 'aria-current="page"' : '' ?>><?= e($etiqueta) ?></a>
-        <?php endforeach; ?>
-        </nav>
-        <form method="get" class="filtros">
-            <input type="hidden" name="vista" value="<?= e($vista) ?>">
-            <label>Sede<select name="sede"><?php opciones_sede(sedes($db), $sede, 'Todas las sedes'); ?></select></label>
-            <label>Buscar<input type="search" name="q" value="<?= e($busqueda) ?>" maxlength="100" placeholder="Nombre, teléfono o folio"></label>
-            <button>Filtrar citas</button>
-        </form>
-        <?php if ($citas['pendientes']): ?>
-        <section class="grupo">
-            <h2>Por confirmar</h2>
-            <?php foreach ($citas['pendientes'] as $pendiente): ?>
-                <?php renglon_cita($pendiente, $filtros, $id, conFecha: true); ?>
-            <?php endforeach; ?>
-        </section>
-        <?php endif; ?>
-        <section class="grupo">
-            <h2><?= e(match ($vista) {'pasadas' => 'Pasadas', 'canceladas' => 'Canceladas', default => 'Próximas'}) ?></h2>
-            <?php if (!$citas['grupos']): ?>
-                <p class="vacio"><?= e(match (true) {
-                    $sede !== null || $busqueda !== '' => 'No hay resultados. Cambia los filtros para buscar otras citas.',
-                    $vista === 'pasadas' => 'Aquí verás las citas realizadas y las que ya pasaron.',
-                    $vista === 'canceladas' => 'Aquí verás las citas que canceles desde su detalle.',
-                    default => 'Todavía no hay citas próximas. Crea una nueva o abre fechas en Lugares.',
-                }) ?></p>
-            <?php endif; ?>
-            <?php foreach ($citas['grupos'] as $fecha => $grupo): ?>
-                <h3 class="fecha-grupo"><time datetime="<?= e($fecha) ?>"><?= e(fecha_es($fecha, true, true)) ?></time></h3>
-                <?php foreach ($grupo as $renglon) { renglon_cita($renglon, $filtros, $id); } ?>
-            <?php endforeach; ?>
-        </section>
-    </section>
-
-    <section class="detalle-cita" aria-label="Detalle de cita">
-    <?php if (!$cita): ?>
-        <p class="vacio">Abre una cita de la lista para ver sus datos y gestionarla.</p>
-    <?php else:
-        $fotos = consulta($db, 'SELECT id FROM cita_fotos WHERE cita_id = ? ORDER BY id', [$id])->fetchAll();
-        ?>
-        <a class="boton volver-lista" href="<?= e($listaUrl) ?>">Volver a citas</a>
-        <header class="detalle-cabecera">
-            <span class="estado estado-<?= e($cita['estado']) ?>"><?= e(estado_etiqueta($cita['estado'])) ?></span>
-            <h2><?= e($cita['nombre']) ?></h2>
-            <p class="turno-grande"><time datetime="<?= e($cita['fecha'] . 'T' . $cita['hora']) ?>"><?= e(fecha_es($cita['fecha'], true, true)) ?>, <?= e($cita['hora']) ?></time></p>
-            <p><?= e($cita['sede']) ?>, <?= e($cita['ciudad']) ?></p>
-        </header>
-        <div class="contacto">
-            <p><?= e($cita['telefono']) ?></p>
+function formulario_aceptar(array $cita, array $ocupadas, array $filtros, bool $visible = false): void
+{
+    $id = (int) $cita['id'];
+    $opciones = DURACIONES_PANEL;
+    $estimada = (int) $cita['duracion'];
+    if (!isset($opciones[$estimada])) {
+        $opciones[$estimada] = ($estimada / 60) . ' h (estimada)';
+        ksort($opciones);
+    }
+    $elegida = $visible ? (int) texto($_GET['duracion'] ?? '') : 0;
+    $elegida = isset($opciones[$elegida]) ? $elegida : $estimada;
+    $turno = fecha_turno($cita['fecha'], $cita['hora'], $cita['zona_horaria']);
+    $avisos = [];
+    foreach ($opciones as $minutos => $nombre) {
+        $otra = $turno ? cita_encimada($ocupadas, $turno, $minutos, $id) : null;
+        $avisos[$minutos] = $otra ? 'Se cruza con la cita de ' . $otra['nombre'] . ' a las ' . $otra['hora'] . '.'
+            : ($turno ? '' : 'La hora de inicio no está disponible.');
+    }
+    $detalle = url_panel('index.php', $filtros + ['cita' => $id]);
+    $ancla = 'aceptar-' . $id;
+    if ($visible): ?>
+        <section id="<?= e($ancla) ?>" class="confirmacion" aria-labelledby="titulo-<?= e($ancla) ?>">
+    <?php else: ?>
+        <a class="principal" href="<?= e(url_panel('index.php', $filtros + ['cita' => $id, 'aceptar' => 1]) . '#' . $ancla) ?>" data-dialogo>Aceptar</a>
+        <dialog id="<?= e($ancla) ?>" aria-labelledby="titulo-<?= e($ancla) ?>">
+    <?php endif; ?>
+        <h3 id="titulo-<?= e($ancla) ?>">¿Cuánto tiempo necesitas?</h3>
+        <p><?= e($cita['nombre']) ?>, <?= e($cita['hora']) ?> en <?= e($cita['ciudad']) ?></p>
+        <form method="post" action="<?= e($detalle) ?>" class="formulario" data-aceptar>
+            <?php csrf_campo(); ?>
+            <label>Duración<select name="duracion">
+                <?php foreach ($opciones as $minutos => $nombre): ?>
+                <option value="<?= e($minutos) ?>" data-conflicto="<?= e($avisos[$minutos]) ?>" <?= $minutos === $elegida ? 'selected' : '' ?>><?= e($nombre) ?></option>
+                <?php endforeach; ?>
+            </select></label>
+            <p class="aviso-error-texto" role="status" data-conflicto-actual><?= e($avisos[$elegida]) ?></p>
             <div class="acciones">
-                <a class="boton" href="tel:<?= e($cita['telefono']) ?>">Llamar</a>
-                <a class="boton" href="<?= e(whatsapp($cita)) ?>" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                <?php if ($cita['instagram'] !== ''): ?>
-                    <a class="boton" href="https://www.instagram.com/<?= e(rawurlencode($cita['instagram'])) ?>/" target="_blank" rel="noopener noreferrer"><?= e('@' . $cita['instagram']) ?></a>
-                <?php endif; ?>
+                <button class="principal" name="accion" value="aceptar">Confirmar cita</button>
+                <?php if ($visible): ?><a class="boton" href="<?= e($detalle) ?>">Volver al detalle</a>
+                <?php else: ?><button formmethod="dialog">Cerrar</button><?php endif; ?>
+            </div>
+        </form>
+    <?= $visible ? '</section>' : '</dialog>' ?>
+    <?php
+}
+
+function tarjeta_solicitud(array $cita, array $filtros, array $ocupadas, DateTimeImmutable $ahora): void
+{
+    $params = $filtros + ['cita' => $cita['id']];
+    $detalle = url_panel('index.php', $params);
+    $foto = $cita['primera_foto'] ? url_panel('foto.php', ['id' => $cita['primera_foto']]) : foto_flash($cita);
+    $edad = edad_solicitud($cita['creado_en'], $ahora, true);
+    ?>
+    <article class="solicitud">
+        <div class="solicitud-cabecera">
+            <a class="miniatura" href="<?= e($detalle) ?>" aria-label="<?= e('Abrir solicitud de ' . $cita['nombre']) ?>">
+                <?php if ($foto): ?><img src="<?= e($foto) ?>" alt="" width="80" height="80" loading="lazy">
+                <?php else: ?><span>Sin foto</span><?php endif; ?>
+            </a>
+            <div class="solicitud-datos">
+                <h3><a href="<?= e($detalle) ?>"><?= e($cita['nombre']) ?></a></h3>
+                <p class="<?= str_starts_with($edad, 'Lleva') ? 'espera-larga' : 'grafito' ?>"><?= e($edad) ?></p>
+                <p><?= e($cita['ciudad']) ?>, <?= e(fecha_es($cita['fecha'])) ?> a las <strong><?= e($cita['hora']) ?></strong></p>
             </div>
         </div>
-        <dl class="ficha">
-            <div><dt>Folio</dt><dd><?= e($cita['folio']) ?></dd></div>
-            <div><dt>Zona del cuerpo</dt><dd><?= e($cita['zona_cuerpo'] ?: 'Sin indicar') ?></dd></div>
-            <div><dt>Tamaño</dt><dd><?= e($cita['tamano'] === '' ? 'Sin indicar' : ucfirst($cita['tamano'])) ?></dd></div>
-        </dl>
-        <section class="detalle-seccion">
-            <h3>Idea</h3>
-            <p class="multilinea"><?= e($cita['idea']) ?></p>
-        </section>
-        <section class="detalle-seccion">
-            <h3>Fotos de referencia</h3>
-            <?php if ($fotos): ?>
-            <div class="referencias">
-                <?php foreach ($fotos as $indice => $foto): $fotoUrl = url_panel('foto.php', ['id' => $foto['id']]); ?>
-                    <a href="<?= e($fotoUrl) ?>" target="_blank" rel="noopener">
-                        <img src="<?= e($fotoUrl) ?>" alt="<?= e('Abrir foto de referencia ' . ($indice + 1)) ?>" loading="lazy">
-                    </a>
-                <?php endforeach; ?>
-            </div>
-            <?php else: ?><p class="grafito">Esta cita no tiene fotos adjuntas.</p><?php endif; ?>
-        </section>
-        <form method="post" action="<?= e($detalleUrl) ?>" class="formulario detalle-seccion">
-            <?php csrf_campo(); ?>
-            <label>Notas privadas<textarea name="notas" rows="4" maxlength="10000"><?= e($cita['notas']) ?></textarea></label>
-            <button name="accion" value="notas">Guardar notas</button>
-        </form>
-        <section class="detalle-seccion">
-            <h3>Gestiona la cita</h3>
-            <div class="acciones">
-                <?php if ($cita['estado'] === 'pendiente' || $cita['estado'] === 'cancelada'): ?>
-                    <form method="post" action="<?= e($detalleUrl) ?>"><?php csrf_campo(); ?><button class="principal" name="accion" value="confirmada"><?= $cita['estado'] === 'cancelada' ? 'Reactivar y confirmar' : 'Confirmar' ?></button></form>
-                <?php endif; ?>
-                <?php if (in_array($cita['estado'], ['pendiente', 'confirmada'], true)): ?>
-                    <form method="post" action="<?= e($detalleUrl) ?>"><?php csrf_campo(); ?><button name="accion" value="realizada">Marcar como realizada</button></form>
-                <?php endif; ?>
-                <a class="boton" href="<?= e(url_panel('reagendar.php', ['cita' => $id])) ?>">Reagendar</a>
-                <?php if ($cita['estado'] !== 'cancelada' && !$confirmar): ?>
-                    <a class="boton" href="<?= e(url_panel('index.php', $filtros + ['cita' => $id, 'confirmar' => 'cancelar']) . '#cancelacion') ?>" data-dialogo>Cancelar cita</a>
-                <?php endif; ?>
-            </div>
-            <?php if ($confirmar): ?>
-                <section id="cancelacion" class="confirmacion" aria-labelledby="titulo-cancelar">
-            <?php elseif ($cita['estado'] !== 'cancelada'): ?>
-                <dialog id="cancelacion" aria-labelledby="titulo-cancelar">
-            <?php endif; ?>
-            <?php if ($cita['estado'] !== 'cancelada'): ?>
-                <h3 id="titulo-cancelar">¿Cancelar la cita de <?= e($cita['nombre']) ?>?</h3>
-                <p>La hora quedará disponible para otra cita.</p>
-                <div class="acciones">
-                    <?php if ($confirmar): ?>
-                        <a class="boton" href="<?= e($detalleUrl) ?>">Conservar cita</a>
-                    <?php else: ?>
-                        <form method="dialog"><button autofocus>Conservar cita</button></form>
-                    <?php endif; ?>
-                    <form method="post" action="<?= e($detalleUrl) ?>"><?php csrf_campo(); ?><button name="accion" value="cancelada">Sí, cancelar cita</button></form>
+        <div class="solicitud-datos">
+            <p><strong><?= e(tipo_cita($cita)) ?></strong></p>
+            <p><?= e(tamanos_panel()[$cita['tamano']]) ?>, <?= e($cita['zona_cuerpo']) ?></p>
+            <p class="idea-corta"><?= e($cita['idea']) ?></p>
+        </div>
+        <div class="avisos-solicitud">
+            <?php if ($cita['tipo'] === 'coverup'): ?><span>Cover-up</span><?php endif; ?>
+            <?php if (!$cita['primera_foto'] && !$cita['diseno']): ?><span>Sin fotos</span><?php endif; ?>
+            <?php if ($cita['idioma'] === 'en'): ?><span>Habla inglés</span><?php endif; ?>
+            <?php if ($cita['idioma'] === 'fr'): ?><span>Habla francés</span><?php endif; ?>
+        </div>
+        <div class="acciones">
+            <?php formulario_aceptar($cita, $ocupadas, $filtros); ?>
+            <a class="boton" href="<?= e($detalle . '#whatsapp') ?>">WhatsApp</a>
+            <details class="menu-solicitud">
+                <summary class="boton">Más</summary>
+                <div>
+                    <a href="<?= e(url_panel('reagendar.php', ['cita' => $cita['id'], 'proponer' => 1])) ?>">Proponer otra fecha</a>
+                    <a href="<?= e(url_panel('index.php', $params + ['cancelar' => 1]) . '#cancelar') ?>">Rechazar</a>
                 </div>
-                <?= $confirmar ? '</section>' : '</dialog>' ?>
-            <?php endif; ?>
-        </section>
-    <?php endif; ?>
+            </details>
+        </div>
+    </article>
+    <?php
+}
+
+$hayFiltro = $sede !== null || $busqueda !== '';
+$hoy = $cita === null ? sede_de_hoy($db, $ahora, false) : null;
+$proxima = $cita === null ? proxima_cita($db, $ahora) : null;
+$listado = $cita === null ? listar_citas($db, $sede, $busqueda, $vista, $ahora) : ['pendientes' => [], 'grupos' => []];
+$solicitudes = $cita !== null && $cita['estado'] === 'pendiente' ? [$cita] : $listado['pendientes'];
+$fechas = array_column($solicitudes, 'fecha');
+$ocupadas = $fechas ? citas_ocupadas($db, new DateTimeImmutable(min($fechas)), new DateTimeImmutable(max($fechas))) : [];
+inicio_panel('Citas', 'citas', db: $db);
+
+if ($cita === null): ?>
+<header class="cabecera-pagina">
+    <h1>Citas</h1>
+    <div class="contexto-citas">
+        <p><?= $hoy ? 'Hoy en ' . e($hoy['ciudad']) . ', hasta el ' . e(fecha_es($hoy['hasta'])) : 'Hoy sin estancia programada' ?></p>
+    </div>
+</header>
+<?php if ($vista === 'inicio' && !$hayFiltro):
+    if ($proxima):
+        $fotoProxima = consulta($db, 'SELECT id FROM cita_fotos WHERE cita_id = ? ORDER BY id LIMIT 1', [$proxima['id']])->fetchColumn();
+        $fotoProxima = $fotoProxima ? url_panel('foto.php', ['id' => $fotoProxima]) : foto_flash($proxima); ?>
+<a class="proxima" href="<?= e(url_panel('index.php', ['cita' => $proxima['id']])) ?>">
+    <span class="proxima-datos">
+        <span>Tu próxima cita</span>
+        <strong class="proxima-hora"><?= e(dia_cita($proxima, $ahora) . ', ' . $proxima['hora']) ?></strong>
+        <span><b><?= e($proxima['nombre']) ?></b><br><?= e($proxima['zona_cuerpo']) ?>, <?= e($proxima['ciudad']) ?></span>
+    </span>
+    <?php if ($fotoProxima): ?><img src="<?= e($fotoProxima) ?>" alt=""><?php endif; ?>
+</a>
+    <?php else: ?><p class="vacio">Todavía no tienes citas confirmadas. Aquí verás la siguiente.</p><?php endif;
+endif; ?>
+<nav class="vistas" aria-label="Vistas de citas">
+    <?php foreach ($vistas as $clave => $etiqueta):
+        $query = $filtros;
+        unset($query['vista']);
+        if ($clave !== $vista) {
+            $query['vista'] = $clave;
+        }
+        ?>
+    <a href="<?= e(url_panel('index.php', $query)) ?>" <?= $vista === $clave ? 'aria-current="page"' : '' ?>><?= e($etiqueta) ?></a>
+    <?php endforeach; ?>
+</nav>
+<details class="filtros-plegados">
+    <summary>Buscar y filtrar<?= $hayFiltro ? ' (activo)' : '' ?></summary>
+    <form method="get" class="filtros">
+        <input type="hidden" name="vista" value="<?= e($vista) ?>">
+        <label>Lugar<select name="sede"><?php opciones_sede(sedes($db), $sede, 'Todos los lugares'); ?></select></label>
+        <label>Buscar<input type="search" name="q" value="<?= e($busqueda) ?>" maxlength="100" placeholder="Nombre, teléfono o folio"></label>
+        <div class="acciones"><button>Aplicar</button>
+            <?php if ($hayFiltro): ?><a class="boton" href="<?= e(url_panel('index.php', ['vista' => $vista])) ?>">Limpiar</a><?php endif; ?>
+        </div>
+    </form>
+</details>
+<?php if (in_array($vista, ['inicio', 'pendientes'], true)): ?>
+<section class="grupo">
+    <h2>Por responder (<?= count($listado['pendientes']) ?>)</h2>
+    <?php if (!$listado['pendientes']): ?><p class="vacio">No hay solicitudes pendientes<?= $hayFiltro ? ' con este filtro' : '' ?>.</p><?php endif; ?>
+    <div class="solicitudes">
+        <?php foreach ($listado['pendientes'] as $pendiente) { tarjeta_solicitud($pendiente, $filtros, $ocupadas, $ahora); } ?>
+    </div>
+</section>
+<?php endif; ?>
+<?php if ($vista !== 'pendientes'): ?>
+<section class="grupo">
+    <h2><?= $vista === 'historial' ? 'Pasadas y canceladas' : 'Próximas citas' ?></h2>
+    <?php if (!$listado['grupos']): ?><p class="vacio"><?= $hayFiltro ? 'No hay citas con este filtro.' : 'No hay citas en esta vista.' ?></p><?php endif; ?>
+    <?php foreach ($listado['grupos'] as $fecha => $grupo): ?>
+        <h3 class="fecha-grupo"><time datetime="<?= e($fecha) ?>"><?= e(dia_cita($grupo[0], $ahora)) ?></time></h3>
+        <?php foreach ($grupo as $renglon) { renglon_cita($renglon, $filtros); } ?>
+    <?php endforeach; ?>
+</section>
+<?php endif;
+
+else:
+    $fotos = consulta($db, 'SELECT id FROM cita_fotos WHERE cita_id = ? ORDER BY id', [$id])->fetchAll(PDO::FETCH_COLUMN);
+    $referencias = array_map(static fn ($foto): string => url_panel('foto.php', ['id' => $foto]), $fotos);
+    if (!$referencias && ($flash = foto_flash($cita))) {
+        $referencias[] = $flash;
+    }
+    $pendiente = $cita['estado'] === 'pendiente';
+    $activa = $cita['estado'] !== 'cancelada';
+    $cancelar = $activa && ($_GET['cancelar'] ?? '') === '1';
+    $mensajes = opciones_mensaje($cita['estado']);
+    $tipoMensaje = texto($_GET['wa'] ?? '') ?: ($pendiente ? 'informacion' : ($activa ? 'confirmar' : 'rechazar'));
+    if (!isset($mensajes[$tipoMensaje])) {
+        $tipoMensaje = 'informacion';
+    }
+    $recienConfirmada = $cita['estado'] === 'confirmada' && ($_GET['confirmada'] ?? '') === '1';
+    ?>
+<article class="detalle-cita">
+    <div class="acciones">
+        <a class="boton" href="<?= e($listaUrl) ?>">Volver a citas</a>
+        <?php if ($recienConfirmada): ?><a class="principal" href="#whatsapp">Avisar por WhatsApp</a><?php endif; ?>
+    </div>
+    <section class="detalle-seccion" aria-label="Fotos de referencia">
+        <?php if ($referencias): ?>
+        <div class="referencias">
+            <?php foreach ($referencias as $indice => $foto): ?>
+                <a href="<?= e($foto) ?>" target="_blank" rel="noopener">
+                    <img src="<?= e($foto) ?>" alt="<?= e('Referencia ' . ($indice + 1)) ?>">
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <?php else: ?><p class="grafito">Sin fotos de referencia</p><?php endif; ?>
     </section>
-</div>
-<?php fin_panel();
+    <header class="detalle-cabecera">
+        <h1><?= e($cita['nombre']) ?></h1>
+        <p class="turno-grande"><?= e(fecha_es($cita['fecha'], true, true)) ?>, <?= e(horas_cita($cita)) ?></p>
+        <p><?= e($cita['ciudad']) ?> <span class="estado estado-<?= e($cita['estado']) ?>"><?= e(estado_etiqueta($cita['estado'])) ?></span></p>
+    </header>
+    <dl class="ficha">
+        <div><dt>Tipo</dt><dd><?= e(tipo_cita($cita)) ?></dd></div>
+        <div><dt>Zona del cuerpo</dt><dd><?= e($cita['zona_cuerpo']) ?></dd></div>
+        <div><dt>Tamaño</dt><dd><?= e(tamanos_panel()[$cita['tamano']]) ?></dd></div>
+        <div><dt>Teléfono</dt><dd><a href="tel:<?= e($cita['telefono']) ?>"><?= e($cita['telefono']) ?></a></dd></div>
+        <?php if ($cita['instagram'] !== ''): ?>
+        <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/<?= e(rawurlencode($cita['instagram'])) ?>/" target="_blank" rel="noopener noreferrer"><?= e('@' . $cita['instagram']) ?></a></dd></div>
+        <?php endif; ?>
+        <div><dt>Folio</dt><dd><?= e($cita['folio']) ?></dd></div>
+    </dl>
+    <section class="detalle-seccion">
+        <h2>Idea</h2>
+        <p class="multilinea"><?= e($cita['idea']) ?></p>
+    </section>
+    <section class="detalle-seccion" aria-label="Acciones de cita">
+        <div class="acciones">
+            <?php if ($pendiente): ?>
+                <?php formulario_aceptar($cita, $ocupadas, $filtros, ($_GET['aceptar'] ?? '') === '1'); ?>
+                <a class="boton" href="<?= e(url_panel('reagendar.php', ['cita' => $id, 'proponer' => 1])) ?>">Proponer otra fecha</a>
+            <?php elseif (!$activa): ?>
+                <form method="post" action="<?= e($detalleUrl) ?>"><?php csrf_campo(); ?><button class="principal" name="accion" value="reactivar">Reactivar cita</button></form>
+            <?php elseif ($cita['estado'] === 'confirmada'): ?>
+                <form method="post" action="<?= e($detalleUrl) ?>"><?php csrf_campo(); ?><button name="accion" value="realizada">Marcar como realizada</button></form>
+            <?php endif; ?>
+            <?php if ($cita['estado'] !== 'realizada'): ?>
+                <a class="boton" href="<?= e(url_panel('reagendar.php', ['cita' => $id])) ?>">Reagendar</a>
+            <?php endif; ?>
+            <?php if ($activa && !$cancelar): ?>
+                <a class="boton" href="<?= e(url_panel('index.php', $detalleParams + ['cancelar' => 1]) . '#cancelar') ?>" data-dialogo><?= $pendiente ? 'Rechazar' : 'Cancelar cita' ?></a>
+            <?php endif; ?>
+        </div>
+        <?php if ($activa): ?>
+        <?= $cancelar ? '<section id="cancelar" class="confirmacion" aria-labelledby="titulo-cancelar">' : '<dialog id="cancelar" aria-labelledby="titulo-cancelar">' ?>
+            <h3 id="titulo-cancelar"><?= $pendiente ? '¿Rechazar la solicitud de ' : '¿Cancelar la cita de ' ?><?= e($cita['nombre']) ?>?</h3>
+            <p>El turno quedará libre.</p>
+            <div class="acciones">
+                <?php if ($cancelar): ?><a class="boton" href="<?= e($detalleUrl) ?>">Volver</a>
+                <?php else: ?><form method="dialog"><button autofocus>Conservar</button></form><?php endif; ?>
+                <form method="post" action="<?= e($detalleUrl) ?>"><?php csrf_campo(); ?>
+                    <button name="accion" value="<?= $pendiente ? 'rechazar' : 'cancelada' ?>"><?= $pendiente ? 'Rechazar solicitud' : 'Cancelar cita' ?></button>
+                </form>
+            </div>
+        <?= $cancelar ? '</section>' : '</dialog>' ?>
+        <?php endif; ?>
+    </section>
+    <section class="detalle-seccion" id="whatsapp">
+        <h2>WhatsApp</h2>
+        <nav class="vistas" aria-label="Elegir mensaje de WhatsApp">
+            <?php foreach ($mensajes as $clave => $etiqueta): ?>
+            <a href="<?= e(url_panel('index.php', $detalleParams + ['wa' => $clave]) . '#whatsapp') ?>" <?= $clave === $tipoMensaje ? 'aria-current="true"' : '' ?>><?= e($etiqueta) ?></a>
+            <?php endforeach; ?>
+        </nav>
+        <?php editor_whatsapp('cita', $id, mensaje_cita($cita, $tipoMensaje), $tipoMensaje); ?>
+    </section>
+    <form method="post" action="<?= e($detalleUrl) ?>" class="formulario detalle-seccion">
+        <?php csrf_campo(); ?>
+        <label>Notas privadas<textarea name="notas" rows="4" maxlength="10000"><?= e($cita['notas']) ?></textarea></label>
+        <button name="accion" value="notas">Guardar notas</button>
+    </form>
+</article>
+<?php endif; fin_panel();

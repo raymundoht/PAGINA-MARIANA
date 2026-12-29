@@ -11,10 +11,10 @@ endpoint_json('POST', static function (): never {
     if (post_excede_limite_php()) {
         throw new AgendaError('validacion', ['fotos' => 'peso']);
     }
-    [, $errores] = validar_cita($_POST);
     [$fotos, $erroresFotos] = validar_fotos($_FILES['fotos'] ?? null);
+    [, $errores] = validar_cita($_POST, fotos: $fotos);
     if ($errores || $erroresFotos) {
-        throw new AgendaError('validacion', $errores + $erroresFotos);
+        throw new AgendaError('validacion', $erroresFotos + $errores);
     }
     $archivos = guardar_fotos($fotos);
     try {

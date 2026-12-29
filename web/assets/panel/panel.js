@@ -1,17 +1,38 @@
 "use strict";
 
-const botonCancelar = document.querySelector("[data-dialogo]");
-const dialogo = document.querySelector("dialog#cancelacion");
-
-if (botonCancelar && dialogo && typeof dialogo.showModal === "function") {
-    botonCancelar.addEventListener("click", (evento) => {
-        if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
-            return;
-        }
+document.addEventListener("click", (evento) => {
+    const enlace = evento.target.closest("a[data-dialogo]");
+    if (!enlace || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
+        return;
+    }
+    const dialogo = document.getElementById(enlace.hash.slice(1));
+    if (dialogo && typeof dialogo.showModal === "function") {
         dialogo.showModal();
         evento.preventDefault();
-    });
-}
+    }
+});
+
+document.querySelectorAll("[data-aceptar]").forEach((formulario) => {
+    const opciones = formulario.elements.duracion;
+    const aviso = formulario.querySelector("[data-conflicto-actual]");
+    const confirmar = formulario.querySelector('button[value="aceptar"]');
+    const actualizar = () => {
+        aviso.textContent = opciones.selectedOptions[0].dataset.conflicto;
+        confirmar.disabled = aviso.textContent !== "";
+    };
+    opciones.addEventListener("change", actualizar);
+    actualizar();
+});
+
+document.querySelectorAll("[data-editor-mensaje]").forEach((formulario) => {
+    const mensaje = formulario.elements.mensaje;
+    const actualizar = () => {
+        const faltanDatos = /\[(?:precio|fecha|hora)\]/.test(mensaje.value);
+        mensaje.setCustomValidity(faltanDatos ? "Completa los datos entre corchetes." : "");
+    };
+    mensaje.addEventListener("input", actualizar);
+    actualizar();
+});
 
 const horarios = document.querySelector("[data-horarios]");
 

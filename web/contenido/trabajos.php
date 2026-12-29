@@ -2,7 +2,6 @@
 // Tatuajes por apartado. La clave es el nombre del archivo en fotos/trabajo/<apartado>/.
 return [
     'sillas' => [
-        't188' => ['es' => 'Dibujos de sillas', 'en' => 'Chair drawings', 'fr' => 'Dessins de chaises'],
         't149' => ['es' => 'Silla de madera', 'en' => 'Wooden chair', 'fr' => 'Chaise en bois'],
         't122' => ['es' => 'Silla corazón', 'en' => 'Heart chair', 'fr' => 'Chaise cœur'],
         't114' => ['es' => 'Silla de rayas', 'en' => 'Striped chair', 'fr' => 'Chaise à rayures'],
@@ -18,9 +17,9 @@ return [
         't277' => ['es' => 'Silla antigua', 'en' => 'Antique chair', 'fr' => 'Chaise ancienne'],
         't025' => ['es' => 'Pupitre', 'en' => 'School desk chair', 'fr' => 'Chaise d’école'],
         't270' => ['es' => 'Silla tallada', 'en' => 'Carved chair', 'fr' => 'Chaise sculptée'],
+        't188' => ['es' => 'Dibujos de sillas', 'en' => 'Chair drawings', 'fr' => 'Dessins de chaises'],
     ],
     'animales' => [
-        't017' => ['es' => 'Ave en espinas', 'en' => 'Bird on thorns', 'fr' => 'Oiseau sur des épines'],
         't035' => ['es' => 'Perrito con cerezas', 'en' => 'Dog with cherries', 'fr' => 'Chien aux cerises'],
         't108' => ['es' => 'Mariposa a color', 'en' => 'Color butterfly', 'fr' => 'Papillon en couleur'],
         't056' => ['es' => 'Carbonero', 'en' => 'Chickadee', 'fr' => 'Mésange'],
@@ -30,6 +29,7 @@ return [
         't033' => ['es' => 'Ave en paleta', 'en' => 'Bird on a lollipop', 'fr' => 'Oiseau sur une sucette'],
         't112' => ['es' => 'Ala a color', 'en' => 'Color wing', 'fr' => 'Aile en couleur'],
         't047' => ['es' => 'Nautilo', 'en' => 'Nautilus', 'fr' => 'Nautile'],
+        't017' => ['es' => 'Ave en espinas', 'en' => 'Bird on thorns', 'fr' => 'Oiseau sur des épines'],
     ],
     'plantas' => [
         't008' => ['es' => 'Higos', 'en' => 'Figs', 'fr' => 'Figues'],

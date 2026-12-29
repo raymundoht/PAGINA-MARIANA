@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class AgendaError extends RuntimeException
 {
-    public function __construct(string $codigo, public array $campos = [], public int $cantidad = 0)
+    public function __construct(string $codigo, public array $campos = [], public int $cantidad = 0, public ?array $conflicto = null)
     {
         parent::__construct($codigo);
     }
@@ -103,6 +103,16 @@ function es_duplicado(PDOException $error, string $indice): bool
 function texto(mixed $valor): string
 {
     return is_string($valor) ? trim($valor) : '';
+}
+
+function validar_telefono(array $datos, array &$errores): string
+{
+    $telefono = validar_texto($datos, 'telefono', 40, true, $errores);
+    $normalizado = preg_replace('/[ .()\-]/u', '', $telefono) ?? '';
+    if (!isset($errores['telefono']) && !preg_match('/\A\+?[0-9]{7,15}\z/', $normalizado)) {
+        $errores['telefono'] = 'invalido';
+    }
+    return $normalizado;
 }
 
 function id_valido(mixed $valor): ?int

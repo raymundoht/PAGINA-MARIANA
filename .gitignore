@@ -3,3 +3,12 @@ web/storage/fotos/*
 !web/storage/fotos/.htaccess
 .DS_Store
 dist/
+acceso-local.txt
+.env
+.env.*
+*.pem
+*.key
+*.log
+node_modules/
+vendor/
+.claude/settings.local.json

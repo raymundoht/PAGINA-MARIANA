@@ -56,12 +56,16 @@ function url_panel(string $pagina, array $query = []): string
 function mensaje_agenda(AgendaError $error): string
 {
     return match ($error->getMessage()) {
-        'ocupado' => 'Ese turno ya no está disponible. Elige otra fecha u hora.',
+        'ocupado' => $error->conflicto
+            ? 'Se cruza con la cita de ' . $error->conflicto['nombre'] . ' a las ' . $error->conflicto['hora'] . '.'
+            : 'Ese turno ya no está disponible. Elige otra fecha u hora.',
         'traslape' => 'Ya tienes una estancia que coincide con esas fechas. Ajusta el inicio o el fin.',
         'citas_fuera' => $error->cantidad === 1
             ? 'Este cambio dejaría 1 cita fuera de la estancia. Reagenda o cancela esa cita primero.'
             : 'Este cambio dejaría ' . $error->cantidad . ' citas fuera de la estancia. Reagenda o cancela esas citas primero.',
         'no_encontrado' => 'El registro ya no está disponible.',
+        'estado_cambiado' => 'La cita ya cambió de estado. Revisa las acciones disponibles.',
+        'zona_citas' => 'El cambio de zona horaria afectaría citas ya guardadas. Revisa esas citas primero.',
         'validacion' => aviso_campos($error->campos),
         default => 'No se pudo guardar el cambio. Vuelve a intentarlo.',
     };
@@ -72,7 +76,8 @@ function aviso_campos(array $campos): string
     $etiquetas = [
         'sede_id' => 'sede', 'fecha' => 'fecha', 'hora' => 'hora', 'nombre' => 'nombre',
         'telefono' => 'teléfono', 'instagram' => 'Instagram', 'idea' => 'idea', 'zona_cuerpo' => 'zona del cuerpo',
-        'tamano' => 'tamaño', 'idioma' => 'idioma', 'notas' => 'notas privadas', 'ciudad' => 'ciudad', 'pais' => 'país',
+        'tamano' => 'tamaño', 'tipo' => 'tipo de tatuaje', 'diseno' => 'diseño', 'duracion' => 'duración',
+        'fotos' => 'fotos', 'idioma' => 'idioma', 'notas' => 'notas privadas', 'ciudad' => 'ciudad', 'pais' => 'país',
         'direccion' => 'dirección', 'zona_horaria' => 'zona horaria', 'fecha_inicio' => 'fecha de inicio',
         'fecha_fin' => 'fecha de fin', 'dias_semana' => 'días de la semana', 'horarios' => 'horarios', 'motivo' => 'motivo',
     ];
@@ -119,14 +124,15 @@ function fecha_es(string $fecha, bool $conDia = false, bool $conAnio = false): s
         . $dia->format('j') . ' de ' . meses_es()[(int) $dia->format('n')] . ($conAnio ? ' de ' . $dia->format('Y') : '');
 }
 
-function periodo_es(string $inicio, string $fin): string
+function periodo_es(string $inicio, string $fin, bool $conAnio = true): string
 {
+    $cambiaAnio = substr($inicio, 0, 4) !== substr($fin, 0, 4);
     if ($inicio === $fin) {
-        return 'El ' . fecha_es($inicio, conAnio: true);
+        return 'El ' . fecha_es($inicio, conAnio: $conAnio);
     }
     $primera = substr($inicio, 0, 7) === substr($fin, 0, 7) ? (string) (int) substr($inicio, 8, 2)
-        : fecha_es($inicio, conAnio: substr($inicio, 0, 4) !== substr($fin, 0, 4));
-    return 'Del ' . $primera . ' al ' . fecha_es($fin, conAnio: true);
+        : fecha_es($inicio, conAnio: $cambiaAnio);
+    return 'Del ' . $primera . ' al ' . fecha_es($fin, conAnio: $conAnio || $cambiaAnio);
 }
 
 function dias_estancia(string $dias): string
@@ -154,23 +160,66 @@ function resumen(string $texto): string
     return preg_match('/\A(.{90})./u', $frase, $partes) ? rtrim($partes[1]) . '…' : $frase;
 }
 
-function whatsapp(array $cita): string
+function dia_cita(array $cita, DateTimeImmutable $ahora): string
 {
-    ['nombre' => $nombre, 'hora' => $hora, 'ciudad' => $ciudad, 'fecha' => $fecha] = $cita;
-    $momento = new DateTimeImmutable($fecha, new DateTimeZone('UTC'));
-    $mesesFr = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    $fechaFr = $momento->format('j') . ' ' . $mesesFr[(int) $momento->format('n')] . ' ' . $momento->format('Y');
-    $mensaje = match ($cita['idioma']) {
-        'en' => "Hi $nombre! This is Mariana. I'm writing about your tattoo appointment in $ciudad on " . $momento->format('F j, Y') . " at $hora.",
-        'fr' => "Bonjour $nombre ! C’est Mariana. Je vous écris au sujet de votre rendez-vous de tatouage à $ciudad le $fechaFr à $hora.",
-        default => "¡Hola, $nombre! Soy Mariana. Te escribo por tu cita de tatuaje en $ciudad el " . fecha_es($fecha, conAnio: true) . " a las $hora.",
+    $local = $ahora->setTimezone(new DateTimeZone($cita['zona_horaria']));
+    return match ($cita['fecha']) {
+        $local->format('Y-m-d') => 'Hoy',
+        $local->modify('+1 day')->format('Y-m-d') => 'Mañana',
+        default => fecha_es($cita['fecha'], true, substr($cita['fecha'], 0, 4) !== $local->format('Y')),
     };
-    return 'https://wa.me/' . preg_replace('/[^0-9]/', '', $cita['telefono']) . '?text=' . rawurlencode($mensaje);
 }
 
-function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true): void
+function horas_cita(array $cita): string
+{
+    $inicio = fecha_turno($cita['fecha'], $cita['hora'], $cita['zona_horaria']);
+    if ($inicio === null) {
+        return $cita['hora'];
+    }
+    $fin = $inicio->setTimestamp($inicio->getTimestamp() + (int) $cita['duracion'] * 60);
+    return $cita['hora'] . ' a ' . $fin->format('H:i')
+        . ($fin->format('Y-m-d') === $cita['fecha'] ? '' : ' del ' . fecha_es($fin->format('Y-m-d')));
+}
+
+function edad_solicitud(string $creado, DateTimeImmutable $ahora, bool $pendiente = false): string
+{
+    $horas = max(0, intdiv($ahora->getTimestamp() - (new DateTimeImmutable($creado, new DateTimeZone('UTC')))->getTimestamp(), 3600));
+    if ($horas === 0) {
+        return 'Hace menos de 1 h';
+    }
+    if ($horas < 24) {
+        return "Hace $horas h";
+    }
+    $dias = intdiv($horas, 24);
+    $plazo = $dias === 1 ? '1 día' : "$dias días";
+    return $pendiente && $horas >= 72 ? "Lleva $plazo esperando" : "Hace $plazo";
+}
+
+function tamanos_panel(): array
+{
+    return ['chico' => 'Hasta 5 cm', 'mediano' => 'De 5 a 12 cm', 'grande' => 'Más de 12 cm', 'nose' => 'Tamaño por definir'];
+}
+
+function tipos_panel(): array
+{
+    return ['propia' => 'Idea propia', 'flash' => 'Flash', 'coverup' => 'Cover-up'];
+}
+
+function tipo_cita(array $cita): string
+{
+    return $cita['diseno'] ? 'Diseño suyo, el de la imagen' : tipos_panel()[$cita['tipo']];
+}
+
+function foto_flash(array $cita): ?string
+{
+    $clave = $cita['diseno'];
+    return isset(disenos_flash()[$clave ?? '']) ? '../fotos/disenos/' . rawurlencode($clave) . '.webp' : null;
+}
+
+function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true, ?PDO $db = null): void
 {
     $aviso = tomar_flash();
+    $pendientes = $db ? (int) consulta($db, "SELECT COUNT(*) FROM citas WHERE estado = 'pendiente'")->fetchColumn() : 0;
     ?>
 <!doctype html>
 <html lang="es">
@@ -182,18 +231,18 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true)
 <title><?= e($titulo) ?> | Agenda Mariana</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/panel/icono-192.png">
-<link rel="stylesheet" href="../assets/panel/panel.css">
-<script src="../assets/panel/panel.js" defer></script>
+<link rel="stylesheet" href="../assets/panel/panel.css?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.css') ?>">
+<script src="../assets/panel/panel.js?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.js') ?>" defer></script>
 </head>
 <body class="<?= $conNav ? 'pagina-panel' : 'pagina-acceso' ?>">
 <?php if ($conNav): ?>
 <a class="salto" href="#contenido">Ir al contenido</a>
 <nav class="barra" aria-label="Agenda">
     <span class="marca">Agenda Mariana</span>
-    <a href="index.php" <?= $seccion === 'citas' ? 'aria-current="page"' : '' ?>>Citas</a>
-    <a href="calendario.php" <?= $seccion === 'calendario' ? 'aria-current="page"' : '' ?>>Calendario</a>
-    <a href="lugares.php" <?= $seccion === 'lugares' ? 'aria-current="page"' : '' ?>>Lugares</a>
-    <a href="nueva.php" class="principal" <?= $seccion === 'nueva' ? 'aria-current="page"' : '' ?>>Nueva cita</a>
+    <a href="index.php" <?= $seccion === 'citas' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Citas</span><?php if ($pendientes > 0): ?><b class="globo"><?= e($pendientes) ?><i class="oculto"> por responder</i></b><?php endif; ?></a>
+    <a href="calendario.php" <?= $seccion === 'calendario' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
+    <a href="lugares.php" <?= $seccion === 'lugares' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
+    <a href="nueva.php" class="principal" <?= $seccion === 'nueva' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
     <form class="salir-barra" action="salir.php" method="post"><?php csrf_campo(); ?><button class="texto-boton">Cerrar sesión</button></form>
 </nav>
 <?php endif; ?>
@@ -226,15 +275,14 @@ function opciones_sede(array $sedes, ?int $seleccion, string $vacio = ''): void
     }
 }
 
-function renglon_cita(array $cita, array $filtros = [], ?int $seleccion = null, bool $conFecha = false): void
+function renglon_cita(array $cita, array $filtros = []): void
 {
     $id = (int) $cita['id'];
     ?>
-    <a class="renglon-cita" href="<?= e(url_panel('index.php', $filtros + ['cita' => $id])) ?>" <?= $seleccion === $id ? 'aria-current="true"' : '' ?>>
+    <a class="renglon-cita" href="<?= e(url_panel('index.php', $filtros + ['cita' => $id])) ?>">
         <time class="hora" datetime="<?= e($cita['hora']) ?>"><?= e($cita['hora']) ?></time>
         <span class="datos-renglon"><strong><?= e($cita['nombre']) ?></strong>
-        <span><?= e(resumen($cita['idea'])) ?></span><span class="grafito"><?= e($cita['sede']) ?></span>
-        <?php if ($conFecha): ?><span class="grafito"><?= e(fecha_es($cita['fecha'], true, true)) ?></span><?php endif; ?></span>
+        <span><?= e(resumen($cita['idea'])) ?></span><span class="grafito"><?= e($cita['sede']) ?></span></span>
         <span class="estado estado-<?= e($cita['estado']) ?>"><?= e(estado_etiqueta($cita['estado'])) ?></span>
     </a>
     <?php

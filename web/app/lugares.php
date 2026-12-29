@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/base.php';
+require_once __DIR__ . '/turnos.php';
 
 function sedes(PDO $db, bool $soloActivas = false): array
 {
@@ -28,13 +28,36 @@ function guardar_sede(PDO $db, array $datos, ?int $id = null): int
             consulta($db, 'INSERT INTO sedes (nombre, ciudad, pais, direccion, zona_horaria, activa) VALUES (?, ?, ?, ?, ?, ?)', $valores);
             return (int) $db->lastInsertId();
         }
-        if (!consulta($db, 'SELECT id FROM sedes WHERE id = ?', [$id])->fetchColumn()) {
+        $zonaAnterior = consulta($db, 'SELECT zona_horaria FROM sedes WHERE id = ?', [$id])->fetchColumn();
+        if ($zonaAnterior === false) {
             throw new AgendaError('no_encontrado');
         }
         consulta($db, 'UPDATE sedes SET nombre = ?, ciudad = ?, pais = ?, direccion = ?, zona_horaria = ?, activa = ? WHERE id = ?',
             [...$valores, $id]);
+        if ($zonaAnterior !== $valores[4]) {
+            revisar_zona_sede($db, $id);
+        }
         return $id;
     });
+}
+
+function revisar_zona_sede(PDO $db, int $sede): void
+{
+    $rango = consulta($db, 'SELECT MIN(fecha) AS inicio, MAX(fecha) AS fin FROM citas
+        WHERE sede_id = ? AND turno_activo IS NOT NULL', [$sede])->fetch();
+    if ($rango['inicio'] === null) {
+        return;
+    }
+    $ocupadas = citas_ocupadas($db, new DateTimeImmutable($rango['inicio']), new DateTimeImmutable($rango['fin']));
+    foreach ($ocupadas as $cita) {
+        if ((int) $cita['sede_id'] !== $sede) {
+            continue;
+        }
+        $inicio = fecha_turno($cita['fecha'], $cita['hora'], $cita['zona_horaria']);
+        if ($inicio === null || cita_encimada($ocupadas, $inicio, (int) $cita['duracion'], (int) $cita['id']) !== null) {
+            throw new AgendaError('zona_citas');
+        }
+    }
 }
 
 function estancias(PDO $db, bool $soloActivas = false): array

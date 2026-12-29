@@ -25,7 +25,7 @@ if (consulta($db, 'SELECT DATABASE()')->fetchColumn() !== $nombreDb) {
     fwrite(STDERR, "La base seleccionada no coincide con DB_NAME.\n");
     exit(1);
 }
-foreach (['cita_fotos', 'citas', 'bloqueos', 'estancias', 'sedes', 'usuarios', 'intentos'] as $tabla) {
+foreach (['espera', 'cita_fotos', 'citas', 'bloqueos', 'estancias', 'sedes', 'usuarios', 'intentos'] as $tabla) {
     $db->prepare("DROP TABLE IF EXISTS `$tabla`")->execute();
 }
 crear_tablas($db);
@@ -58,7 +58,7 @@ $estancia = guardar_estancia($db, $periodo);
 $ahora = new DateTimeImmutable('2027-01-04 17:00:00 UTC');
 $base = ['sede_id' => (string) $chi, 'fecha' => '2027-01-05', 'hora' => '11:00', 'nombre' => 'Ana',
     'telefono' => '+52 614 123 4567', 'idea' => 'Una rama', 'zona_cuerpo' => 'Brazo',
-    'tamano' => 'chico', 'idioma' => 'es', 'mayor_edad' => '1'];
+    'tamano' => 'chico', 'tipo' => 'propia', 'idioma' => 'es', 'mayor_edad' => '1'];
 
 igual([], validar_cita($base)[1]);
 igual(['fecha' => 'invalido', 'nombre' => 'requerido', 'telefono' => 'invalido', 'mayor_edad' => 'requerido'],
@@ -105,4 +105,5 @@ igual(null, sede_de_hoy($db, new DateTimeImmutable('2027-01-04 05:30:00 UTC')));
 
 require __DIR__ . '/concurrencia.php';
 probar_concurrencia($config, $db, array_replace($base, ['fecha' => '2027-01-07']), $ahora);
-echo "Pruebas de agenda y concurrencia correctas.\n";
+require __DIR__ . '/version2.php';
+echo "Pruebas de agenda, concurrencia y versión 2 correctas.\n";

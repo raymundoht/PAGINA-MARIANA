@@ -51,3 +51,38 @@ Colores: papel #F3F3F1, blanco #FFFFFF, tinta #17161A, grafito #66636E, calco #4
 Tipos: Antonio Thin (100) gigante para el nombre y los títulos, como línea de aguja; Hanken Grotesk para texto e interfaz; Reenie Beanie solo para la palabra "sketch" y como máximo un par de anotaciones a mano.
 Mayúsculas y minúsculas normales. Nada de: rótulos en mayúsculas sobre títulos, numeritos 01/02/03, flechas en botones, tarjetas redondeadas con sombra gris, degradados, texto unido con puntos medios, raya larga.
 Momento memorable: la **lupa** sobre la hoja de flash. La hoja se ve en violeta (calco); dentro de la lupa se ve en negro (tinta) y ampliada.
+
+# Versión 2 (manda sobre lo anterior si se contradicen)
+
+Principio: el cliente **solicita**, Mariana **acepta**. La solicitud aparta el turno, pero no confirma nada hasta que ella revisa idea y da precio por WhatsApp (promesa: máximo 72 horas).
+
+## Datos nuevos
+- citas.tipo: `propia` | `flash` | `coverup` (obligatorio). citas.diseno: VARCHAR(60) NULL, clave de web/contenido/disenos.php; solo con tipo flash y opcional.
+- citas.tamano: `chico` | `mediano` | `grande` | `nose` (obligatorio). citas.zona_cuerpo obligatoria.
+- citas.duracion: minutos. Al solicitar se estima: chico 120, mediano 180, grande 360, nose 120. Ella la ajusta al aceptar.
+- Tipo `coverup`: al menos una foto (error de campo fotos: `requerido`).
+- espera(id, sede_id FK, nombre, telefono, idioma, avisado_en NULL, creado_en): gente que quiere saber cuándo hay fechas en esa sede. Mismo teléfono + sede pendiente de avisar no se duplica (responde 201 igual).
+- **Traslapes**: dos citas no canceladas no pueden encimarse en tiempo [inicio, inicio+duracion), se revisa en disponibilidad, alta, alta manual, aceptar, reagendar y reactivar. turno_activo UNIQUE se conserva.
+
+## API v2
+- `GET api/disponibilidad.php?sede=1&mes=2027-01&tamano=mediano`: tamano opcional (sin él, chico); solo horas donde esa duración cabe sin encimarse con otra cita.
+- `POST api/citas.php`: añade tipo, diseno. zona_cuerpo y tamano obligatorios. Lo demás igual.
+- `POST api/espera.php`: sede_id, nombre, telefono, idioma, sitio (honeypot) -> 201 {"ok":true}; 422/429/500 con el mismo formato. Límite 5 por hora por IP.
+
+## Página pública, en orden
+Portada; Trabajos (tatuajes en piel, filtros Todos/Sillas/Animales/Plantas/Objetos); Diseños (flash, dibujos sueltos: calco violeta que se entinta en negro, con "Quiero este"); Dónde estoy; Cómo funciona; Solicitar cita; Preguntas; pie.
+Sin lupa.
+
+## Estilo v3 (manda sobre lo anterior)
+- Los tatuajes y diseños **no llevan nombre visible** en ningún lado (página, menú, solicitud, panel): solo la imagen. El nombre queda únicamente como texto alternativo para lectores de pantalla.
+- Nada rectangular con borde negro: botones en cápsula sin borde, fotos y bloques de esquinas amplias, menú flotante, flechas redondas.
+- "Quiero algo parecido" adjunta la foto del tatuaje como referencia de la solicitud.
+- El flujo del formulario de 4 pasos está aprobado por el cliente: no cambiarlo.
+
+## Estilo v4: composición editorial y movimiento
+- Referencias del cliente: "SkinArt" (foto como lienzo con texto en un recorte, mosaico escalonado, blanco y negro) y "Vibe Ink" (tinta rociada, trazo a mano).
+- Portada: lienzo gris con puntillismo (`assets/img/puntos.webp`) y el texto en un recorte de esquinas curvas.
+- "Del dibujo a la piel": dibujo `ave-en-espinas`, aguja y tatuaje `t017`, que es el mismo motivo.
+- Fotos de trabajo en blanco y negro; toman color al pasar el cursor, al llegar al centro en celular y al abrirse.
+- Movimiento: la foto tocada crece hasta el menú (View Transitions), los filtros reacomodan, los pasos del formulario se deslizan, el ave se entinta al bajar. Sin soporte o con movimiento reducido, el cambio es inmediato.
+- Panel: primero la próxima cita, luego solicitudes con la referencia en grande; menú con iconos.

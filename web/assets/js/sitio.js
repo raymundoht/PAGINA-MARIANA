@@ -1,4 +1,4 @@
-import { initLupa } from './lupa.js';
+import { initTrabajos } from './trabajos.js';
 import { initAgenda } from './agenda.js';
 
 const { locale, loadingPlaces, emptyPlaces, strings } = JSON.parse(document.querySelector('#site-copy').textContent);
@@ -33,43 +33,6 @@ function fitHeroName() {
   fit();
 }
 
-function initGallery() {
-  const dialog = document.querySelector('#work-dialog');
-  if (typeof dialog?.showModal !== 'function') return;
-  let photos = [];
-  const enlarged = dialog.querySelector('.work-enlarged');
-  const announcement = dialog.querySelector('#work-current');
-  let selected = 0;
-  let opener;
-
-  function show(index) {
-    selected = (index + photos.length) % photos.length;
-    const photo = photos[selected].querySelector('img');
-    enlarged.alt = photo.alt;
-    enlarged.src = photos[selected].href;
-    announcement.textContent = photo.alt;
-  }
-
-  document.querySelectorAll('[data-gallery]').forEach((gallery) => gallery.querySelectorAll('a').forEach((link, index, links) => link.addEventListener('click', (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    photos = [...links];
-    opener = link;
-    show(index);
-    dialog.showModal();
-  })));
-  dialog.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => {
-    show(selected + Number(button.dataset.step));
-  }));
-  dialog.addEventListener('keydown', (event) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!step || photos.length < 2) return;
-    event.preventDefault();
-    show(selected + step);
-  });
-  dialog.addEventListener('close', () => opener?.focus());
-}
-
 const itinerary = document.querySelector('#itinerary');
 const template = document.querySelector('#stay-template');
 const status = document.querySelector('#places-status');
@@ -98,12 +61,10 @@ function renderPlaces({ hoy, sedes }) {
       here.textContent = strings.here;
       here.hidden = false;
     }
-    if (stay) {
-      const link = row.querySelector('a');
-      link.textContent = translate('book_at', { city: sede.ciudad });
-      link.hidden = false;
-      link.addEventListener('click', () => agenda.selectPlace(String(sede.id), true));
-    }
+    const link = row.querySelector('a');
+    link.textContent = stay ? translate('book_at', { city: sede.ciudad }) : strings.notify_me;
+    link.hidden = false;
+    link.addEventListener('click', () => agenda.selectPlace(String(sede.id), true));
     return row;
   }));
   placesEmpty.hidden = stays.length > 0;
@@ -147,9 +108,19 @@ const hero = document.querySelector('.hero');
 const heroCopy = document.querySelector('.hero-copy');
 new ResizeObserver(() => {
   const space = parseFloat(getComputedStyle(hero).paddingBottom);
-  hero.style.setProperty('--hero-copy', `${heroCopy.offsetHeight + space}px`);
+  hero.parentElement.style.setProperty('--hero-copy', `${heroCopy.offsetHeight + space}px`);
 }).observe(heroCopy);
 fitHeroName();
-initGallery();
-initLupa(document.querySelector('#flash-sheet'));
+initTrabajos({
+  wantDesign: (design) => agenda.selectDesign(design),
+  wantSimilar: (photo) => agenda.selectReference(photo),
+});
 loadPlaces();
+
+// El menú marca en qué apartado vas.
+const sections = new Map([...document.querySelectorAll('.site-nav a')].map((link) => [document.querySelector(link.hash), link]));
+const reader = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+  sections.get(target).toggleAttribute('aria-current', isIntersecting);
+  if (isIntersecting) sections.get(target).setAttribute('aria-current', 'location');
+}), { rootMargin: '-45% 0px -54% 0px' });
+sections.forEach((_, section) => reader.observe(section));

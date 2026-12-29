@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../app/panel.php';
+require __DIR__ . '/../app/mensajes.php';
+require __DIR__ . '/../app/espera.php';
 
 usuario_panel();
 $metodo = metodo_panel();
@@ -17,10 +18,38 @@ $destino = url_panel('lugares.php', $editarEstancia ? ['estancia' => $idEstancia
 $camposEstancia = ['sede_id', 'fecha_inicio', 'fecha_fin', 'dias_semana', 'horarios'];
 $camposSede = ['nombre', 'ciudad', 'pais', 'direccion', 'zona_horaria', 'activa'];
 
+function estancia_para_avisar(PDO $db, array $estancia, DateTimeImmutable $ahora, array &$meses): ?array
+{
+    $hoy = fecha_local($estancia['zona_horaria'], $ahora);
+    $desde = max($hoy, $estancia['fecha_inicio']);
+    $ultimoMes = new DateTimeImmutable(substr($estancia['fecha_fin'], 0, 7) . '-01');
+    $sede = (int) $estancia['sede_id'];
+    for ($mes = new DateTimeImmutable(substr($desde, 0, 7) . '-01'); $mes <= $ultimoMes; $mes = $mes->modify('+1 month')) {
+        $clave = $mes->format('Y-m');
+        $dias = $meses[$sede][$clave] ??= disponibilidad($db, $sede, $clave, $ahora);
+        foreach (array_keys($dias) as $fecha) {
+            if ($fecha >= $desde && $fecha <= $estancia['fecha_fin']) {
+                if ($estancia['fecha_inicio'] < $hoy) {
+                    $estancia['fecha_inicio'] = $fecha;
+                }
+                return $estancia;
+            }
+        }
+    }
+    return null;
+}
+
 if ($metodo === 'POST') {
     csrf_panel($destino);
     $accion = texto($_POST['accion'] ?? '');
     $datos = $_POST;
+    if ($accion === 'avisado') {
+        post_panel('lugares.php#espera', function () use ($db): string {
+            $id = id_valido($_POST['espera'] ?? null) ?? throw new AgendaError('validacion');
+            marcar_espera_avisada($db, $id);
+            return 'Contacto marcado como avisado.';
+        });
+    }
     try {
         if ($editarEstancia && ($accion === 'agregar_hora' || str_starts_with($accion, 'quitar_hora:'))) {
             $horarios = is_array($_POST['horarios'] ?? null) ? array_slice(array_values($_POST['horarios']), 0, 42) : [];
@@ -82,7 +111,7 @@ if ($borrador && $borrador['destino'] === $destino) {
     $datos = ['activa' => '1', 'zona_horaria' => 'America/Chihuahua'];
 }
 
-inicio_panel('Lugares', 'lugares');
+inicio_panel('Lugares', 'lugares', db: $db);
 ?>
 <header class="cabecera-pagina"><h1>Lugares</h1></header>
 
@@ -187,6 +216,19 @@ inicio_panel('Lugares', 'lugares');
         <?php
         endforeach;
     };
+    $espera = [];
+    foreach (consulta($db, 'SELECT id, sede_id, nombre, idioma, creado_en FROM espera
+        WHERE avisado_en IS NULL ORDER BY creado_en, id') as $contacto) {
+        $espera[$contacto['sede_id']][] = $contacto;
+    }
+    $siguienteEstancia = [];
+    $meses = [];
+    foreach ($proximas as $estancia) {
+        $sede = $estancia['sede_id'];
+        if ($estancia['activa'] && isset($espera[$sede]) && !isset($siguienteEstancia[$sede])) {
+            $siguienteEstancia[$sede] = estancia_para_avisar($db, $estancia, $ahora, $meses);
+        }
+    }
     ?>
     <section class="seccion-lugares">
         <div class="cabecera-seccion"><h2>Estancias próximas</h2><a class="principal" href="lugares.php?estancia=nueva">Crear estancia</a></div>
@@ -208,6 +250,38 @@ inicio_panel('Lugares', 'lugares');
             <p class="grafito"><?= $sede['activa'] ? 'Activa' : 'Inactiva' ?></p></div>
             <a class="boton" href="<?= e(url_panel('lugares.php', ['sede' => $sede['id']])) ?>">Editar sede</a>
         </div>
+        <?php endforeach; ?>
+    </section>
+    <section class="seccion-lugares" id="espera">
+        <h2>Lista de espera</h2>
+        <?php if (!$sedes): ?><p class="vacio">Aún no hay sedes.</p><?php endif; ?>
+        <?php foreach ($sedes as $sede):
+            $contactos = $espera[$sede['id']] ?? [];
+            $estanciaAviso = $siguienteEstancia[$sede['id']] ?? null;
+            ?>
+        <section class="espera-sede">
+            <h3><?= e($sede['nombre']) ?> (<?= count($contactos) ?>)</h3>
+            <?php if (!$contactos): ?><p class="grafito">Sin contactos por avisar.</p><?php endif; ?>
+            <?php if ($contactos && !$estanciaAviso): ?><p class="grafito">Aún no hay turnos libres para avisar.</p><?php endif; ?>
+            <?php foreach ($contactos as $contacto): ?>
+            <article class="contacto-espera">
+                <div><strong><?= e($contacto['nombre']) ?></strong>
+                    <p class="grafito"><?= e(edad_solicitud($contacto['creado_en'], $ahora)) ?></p>
+                </div>
+                <?php if ($estanciaAviso): ?>
+                    <details>
+                        <summary class="boton">WhatsApp</summary>
+                        <?php editor_whatsapp('espera', (int) $contacto['id'], mensaje_espera($contacto, $estanciaAviso)); ?>
+                    </details>
+                <?php endif; ?>
+                <form method="post" action="lugares.php#espera">
+                    <?php csrf_campo(); ?>
+                    <input type="hidden" name="espera" value="<?= e($contacto['id']) ?>">
+                    <button name="accion" value="avisado">Marcar como avisado</button>
+                </form>
+            </article>
+            <?php endforeach; ?>
+        </section>
         <?php endforeach; ?>
     </section>
 <?php endif; fin_panel();

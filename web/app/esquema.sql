@@ -47,8 +47,11 @@ CREATE TABLE IF NOT EXISTS citas (
     telefono VARCHAR(16) NOT NULL,
     instagram VARCHAR(30) NOT NULL DEFAULT '',
     idea TEXT NOT NULL,
-    zona_cuerpo VARCHAR(120) NOT NULL DEFAULT '',
-    tamano ENUM('','chico','mediano','grande') NOT NULL,
+    zona_cuerpo VARCHAR(120) NOT NULL,
+    tipo ENUM('propia','flash','coverup') NOT NULL,
+    diseno VARCHAR(60) NULL,
+    tamano ENUM('chico','mediano','grande','nose') NOT NULL,
+    duracion SMALLINT UNSIGNED NOT NULL,
     idioma ENUM('es','en','fr') NOT NULL,
     notas TEXT NOT NULL,
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -75,4 +78,20 @@ CREATE TABLE IF NOT EXISTS intentos (
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_intentos_limite (tipo, ip_hash, creado_en),
     INDEX idx_intentos_fecha (creado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS espera (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    sede_id INT UNSIGNED NOT NULL,
+    nombre VARCHAR(120) NOT NULL,
+    telefono VARCHAR(16) NOT NULL,
+    idioma ENUM('es','en','fr') NOT NULL,
+    avisado_en TIMESTAMP NULL DEFAULT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    telefono_pendiente VARCHAR(15) GENERATED ALWAYS AS (
+        CASE WHEN avisado_en IS NULL THEN REPLACE(telefono, '+', '') ELSE NULL END
+    ) STORED,
+    UNIQUE KEY uq_espera_pendiente (sede_id, telefono_pendiente),
+    INDEX idx_espera_sede (sede_id, avisado_en, creado_en),
+    FOREIGN KEY (sede_id) REFERENCES sedes(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

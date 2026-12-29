@@ -67,7 +67,7 @@ function languageLinks(array $languages, string $current, string $label): void
 
 $requested = $_GET['lang'] ?? null;
 $lang = negotiateLanguage($languages, $requested, $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
-$copy = require __DIR__ . '/lang/' . $lang . '.php';
+$copy = array_replace_recursive(require __DIR__ . '/lang/' . $lang . '.php', require __DIR__ . '/lang/agenda/' . $lang . '.php');
 $t = static fn(string $key): string => escape($copy[$key]);
 header('Content-Language: ' . $lang);
 if (!is_string($requested) || !isset($languages[$requested])) {
@@ -75,8 +75,6 @@ if (!is_string($requested) || !isset($languages[$requested])) {
 }
 
 $portrait = localImage('fotos/retrato.png') ?? localImage('fotos/retrato.webp');
-$flash = localImage('fotos/flash.webp') ?? localImage('fotos/flash.jpg');
-
 function photosIn(string $folder): array
 {
     $found = [];
@@ -95,10 +93,35 @@ function photosIn(string $folder): array
     return array_values($found);
 }
 
-$flashTall = localImage('fotos/flash-vertical.webp');
-$work = photosIn('fotos/trabajo');
-$chairs = photosIn('fotos/sillas');
 $studio = photosIn('fotos/estudio');
+
+$groups = [];
+foreach (require __DIR__ . '/contenido/trabajos.php' as $category => $entries) {
+    foreach ($entries as $key => $names) {
+        $image = localImage("fotos/trabajo/$category/$key.webp");
+        if ($image !== null) {
+            $groups[$category][] = $image + ['name' => $names[$lang], 'category' => $category];
+        }
+    }
+}
+// Vista "Todos": se alternan los apartados para que se vea la variedad.
+$work = [];
+for ($i = 0; $groups !== [] && $i < max(array_map('count', $groups)); $i++) {
+    foreach ($groups as $entries) {
+        if (isset($entries[$i])) {
+            $work[] = $entries[$i];
+        }
+    }
+}
+$designs = [];
+foreach (require __DIR__ . '/contenido/disenos.php' as $key => $names) {
+    $image = localImage("fotos/disenos/$key.webp");
+    if ($image !== null) {
+        $designs[$key] = $image + ['name' => $names[$lang]];
+    }
+}
+$visibleWork = 12;
+$visibleDesigns = 13; // Con un cuadro doble son 16 espacios: cuatro filas completas.
 $instagram = 'https://www.instagram.com/mariana.sketch/';
 
 $host = $_SERVER['HTTP_HOST'] ?? '';
@@ -108,7 +131,12 @@ $origin = preg_match('/^(?:[a-z0-9.-]+|\[[0-9a-f:]+\])(?::\d+)?$/iD', $host)
 $path = explode('?', $_SERVER['REQUEST_URI'] ?? '/', 2)[0];
 $pageUrl = $origin . (str_starts_with($path, '/') && !str_starts_with($path, '//') ? $path : '/');
 $imageBase = substr($pageUrl, 0, strrpos($pageUrl, '/') + 1);
-$socialImage = $portrait ?? $flash;
+$socialImage = $portrait;
+// La versión cambia con el archivo: nadie se queda con estilos viejos guardados en su navegador.
+$asset = static fn(string $file): string => $file . '?v=' . filemtime(__DIR__ . '/' . $file);
+$processTattoo = localImage('fotos/trabajo/animales/t017.webp');
+$processDesign = $designs['ave-en-espinas'] ?? null;
+$closing = localImage('fotos/trabajo/animales/t069.webp');
 ?>
 <!doctype html>
 <html lang="<?= $lang ?>">
@@ -128,7 +156,7 @@ $socialImage = $portrait ?? $flash;
         <meta property="og:image" content="<?= escape($imageBase . $socialImage['url']) ?>">
         <meta property="og:image:width" content="<?= $socialImage['width'] ?>">
         <meta property="og:image:height" content="<?= $socialImage['height'] ?>">
-        <meta property="og:image:alt" content="<?= $t($portrait !== null ? 'portrait' : 'flash_alt') ?>">
+        <meta property="og:image:alt" content="<?= $t('portrait') ?>">
     <?php endif; ?>
     <?php foreach ($languages as $code => $label): ?>
         <link rel="alternate" hreflang="<?= $code ?>" href="<?= escape($pageUrl) ?>?lang=<?= $code ?>">
@@ -140,19 +168,24 @@ $socialImage = $portrait ?? $flash;
     <link rel="preload" href="assets/fuentes/antonio-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fuentes/reenie-beanie-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/fuentes/fuentes.css">
-    <link rel="stylesheet" href="assets/css/sitio.css">
-    <script type="module" src="assets/js/sitio.js"></script>
+    <link rel="stylesheet" href="<?= $asset('assets/css/sitio.css') ?>">
+    <link rel="stylesheet" href="<?= $asset('assets/css/agenda.css') ?>">
+    <script type="importmap"><?= json_encode(['imports' => [
+        './assets/js/trabajos.js' => './' . $asset('assets/js/trabajos.js'),
+        './assets/js/agenda.js' => './' . $asset('assets/js/agenda.js'),
+    ]], JSON_UNESCAPED_SLASHES) ?></script>
+    <script type="module" src="<?= $asset('assets/js/sitio.js') ?>"></script>
 </head>
 <body>
 <a class="skip-link" href="#contenido"><?= $t('skip') ?></a>
 <div class="cover<?= $portrait === null ? ' cover--without-portrait' : '' ?>">
     <header class="site-header wrap">
         <nav class="site-nav" aria-label="<?= $t('navigation') ?>">
-            <a href="#flash"><?= $t('flash_nav') ?></a>
-            <?php if ($chairs !== []): ?><a href="#sillas"><?= $t('chairs_nav') ?></a><?php endif; ?>
-            <?php if ($work !== []): ?><a href="#trabajo"><?= $t('work') ?></a><?php endif; ?>
-            <a href="#donde-estoy"><?= $t('where') ?></a>
-            <a href="#agendar"><?= $t('book_nav') ?></a>
+            <a href="#trabajos"><?= $t('work') ?></a>
+            <a href="#disenos"><?= $t('designs') ?></a>
+            <a href="#donde-estoy"><?= $t('where_nav') ?></a>
+            <a href="#como-funciona" class="nav-extra"><?= $t('how_nav') ?></a>
+            <a href="#agendar" class="nav-book"><?= $t('book_nav') ?></a>
         </nav>
         <?php languageLinks($languages, $lang, $copy['languages']); ?>
     </header>
@@ -173,65 +206,73 @@ $socialImage = $portrait ?? $flash;
     </section>
 </div>
 <main>
-    <section id="flash" class="section flash<?= $flash === null ? ' flash--without-image' : '' ?>" aria-labelledby="flash-title">
-        <div class="wrap flash-layout">
-            <div class="flash-copy">
-                <h2 id="flash-title"><?= $t('flash_title') ?></h2>
-                <div>
-                    <p><?= $t('flash_intro') ?></p>
-                    <?php if ($flash !== null): ?><p id="lens-help"><?= $t('lens_help') ?></p><?php endif; ?>
-                </div>
+    <?php if ($processTattoo && $processDesign && isset($studio[1])): ?>
+    <section class="section process wrap" aria-labelledby="process-title">
+        <h2 id="process-title"><?= $t('process_title') ?></h2>
+        <p><?= $t('process_copy') ?></p>
+        <ul class="process-steps" data-gallery>
+            <li class="process-drawing">
+                <a href="<?= escape($processDesign['url']) ?>" aria-haspopup="dialog" data-design="ave-en-espinas">
+                    <span class="stencil"><img <?= imageAttributes($processDesign) ?> alt="<?= escape(strtr($copy['design_alt'], ['{name}' => $processDesign['name']])) ?>" loading="lazy" decoding="async"></span>
+                    <img class="ink" <?= imageAttributes($processDesign) ?> alt="" loading="lazy" decoding="async">
+                </a>
+            </li>
+            <li class="process-needle"><img <?= imageAttributes($studio[1]) ?> alt="<?= $t('studio_alt_close') ?>" loading="lazy" decoding="async"></li>
+            <li class="process-skin">
+                <a href="<?= escape($processTattoo['url']) ?>" aria-haspopup="dialog"><img <?= imageAttributes($processTattoo) ?> alt="<?= escape(strtr($copy['work_alt'], ['{name}' => $processDesign['name']])) ?>" loading="lazy" decoding="async"></a>
+            </li>
+        </ul>
+    </section>
+    <?php endif; ?>
+    <section id="trabajos" class="section" aria-labelledby="work-title">
+        <div class="wrap work-layout">
+            <div class="section-head">
+                <h2 id="work-title"><?= $t('work') ?></h2>
+                <p><?= $t('work_intro') ?></p>
             </div>
-            <?php if ($flash !== null): ?>
-                <div class="flash-sheet" id="flash-sheet">
-                    <picture>
-                        <?php if ($flashTall !== null): ?><source media="(max-width: 39rem)" srcset="<?= escape($flashTall['url']) ?>" width="<?= $flashTall['width'] ?>" height="<?= $flashTall['height'] ?>"><?php endif; ?>
-                        <img <?= imageAttributes($flash) ?> alt="<?= $t('flash_alt') ?>" loading="lazy" decoding="async" draggable="false">
-                    </picture>
-                    <div class="lens" role="img" tabindex="0" aria-label="<?= $t('lens_label') ?>" aria-describedby="lens-help" hidden>
-                        <div class="lens-glass" aria-hidden="true"></div>
-                    </div>
-                </div>
-            <?php endif; ?>
+            <div class="filters" role="group" aria-label="<?= $t('work_filter') ?>" hidden>
+                <button type="button" aria-pressed="true" data-filter=""><?= $t('all') ?></button>
+                <?php foreach ($groups as $category => $entries): ?>
+                    <button type="button" aria-pressed="false" data-filter="<?= $category ?>"><?= $t('cat_' . $category) ?></button>
+                <?php endforeach; ?>
+            </div>
+            <p id="work-note" class="work-note" aria-live="polite" data-sillas="<?= $t('chairs_copy') ?>"></p>
+            <ul class="work-grid" id="work-grid" data-gallery data-visible="<?= $visibleWork ?>">
+                <?php foreach ($work as $photo): ?>
+                    <li data-category="<?= $photo['category'] ?>">
+                        <a href="<?= escape($photo['url']) ?>" aria-haspopup="dialog">
+                            <img <?= imageAttributes($photo) ?> alt="<?= escape(strtr($copy['work_alt'], ['{name}' => $photo['name']])) ?>" loading="lazy" decoding="async">
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <div class="more"><button type="button" class="button" id="more-work" hidden><?= escape(strtr($copy['more_work'], ['{count}' => (string) count($work)])) ?></button></div>
         </div>
     </section>
-    <?php if ($chairs !== []): ?>
-        <section id="sillas" class="section chairs" aria-labelledby="chairs-title">
-            <div class="wrap chairs-copy">
-                <h2 id="chairs-title"><?= $t('chairs_title') ?></h2>
-                <p><?= $t('chairs_copy') ?></p>
+    <section id="disenos" class="section block block--pale" aria-labelledby="designs-title">
+        <div class="wrap">
+            <div class="section-head">
+                <h2 id="designs-title"><?= $t('designs_title') ?></h2>
+                <p><?= $t('designs_intro') ?></p>
             </div>
-            <div class="chairs-row" data-gallery role="group" tabindex="0" aria-label="<?= $t('chairs_row') ?>">
-                <?php foreach ($chairs as $index => $photo): ?>
-                    <a href="<?= escape($photo['url']) ?>" draggable="false">
-                        <img <?= imageAttributes($photo) ?> alt="<?= escape(strtr($copy['chairs_alt'], ['{number}' => (string) ($index + 1)])) ?>" loading="lazy" decoding="async" draggable="false">
-                    </a>
+            <ul class="designs" id="designs" data-gallery data-visible="<?= $visibleDesigns ?>">
+                <?php foreach ($designs as $key => $design): ?>
+                    <li class="design">
+                        <a class="design-art" href="<?= escape($design['url']) ?>" aria-haspopup="dialog" data-design="<?= escape($key) ?>">
+                            <span class="stencil"><img <?= imageAttributes($design) ?> alt="<?= escape(strtr($copy['design_alt'], ['{name}' => $design['name']])) ?>" loading="lazy" decoding="async"></span>
+                            <img class="ink" <?= imageAttributes($design) ?> alt="" loading="lazy" decoding="async">
+                        </a>
+                    </li>
                 <?php endforeach; ?>
-            </div>
-        </section>
-    <?php endif; ?>
-    <?php if ($work !== []): ?>
-        <section id="trabajo" class="section wrap" aria-labelledby="work-title">
-            <h2 id="work-title"><?= $t('work') ?></h2>
-            <div class="work-grid" data-gallery>
-                <?php foreach ($work as $index => $photo): ?>
-                    <a href="<?= escape($photo['url']) ?>">
-                        <img <?= imageAttributes($photo) ?> alt="<?= escape(strtr($copy['work_alt'], ['{number}' => (string) ($index + 1)])) ?>" loading="lazy" decoding="async">
-                    </a>
-                <?php endforeach; ?>
-            </div>
-            <p><a href="<?= $instagram ?>"><?= $t('work_instagram') ?></a></p>
-        </section>
-    <?php endif; ?>
-    <?php if ($studio !== []): ?>
-        <section class="studio" aria-label="<?= $t('studio_label') ?>">
-            <?php foreach ($studio as $index => $photo): ?>
-                <img <?= imageAttributes($photo) ?> alt="<?= $t($index === 0 ? 'studio_alt' : 'studio_alt_close') ?>" loading="lazy" decoding="async">
-            <?php endforeach; ?>
-        </section>
-    <?php endif; ?>
+            </ul>
+            <div class="more"><button type="button" class="button" id="more-designs" hidden><?= escape(strtr($copy['more_designs'], ['{count}' => (string) count($designs)])) ?></button></div>
+        </div>
+    </section>
     <section id="donde-estoy" class="section wrap" aria-labelledby="places-title">
-        <h2 id="places-title"><?= $t('where') ?></h2>
+        <div class="section-head">
+            <h2 id="places-title"><?= $t('where') ?></h2>
+            <p><?= $t('where_intro') ?></p>
+        </div>
         <p id="places-status" role="status"></p>
         <p id="places-empty" hidden><?= $t('empty_before') ?><a href="<?= $instagram ?>">Instagram</a><?= $t('empty_after') ?></p>
         <button class="button places-retry" type="button" hidden><?= escape($copy['js']['retry']) ?></button>
@@ -245,120 +286,51 @@ $socialImage = $portrait ?? $flash;
         </template>
         <noscript><p><?= $t('noscript') ?> <a href="<?= $instagram ?>">Instagram</a></p></noscript>
     </section>
-    <section id="agendar" class="section wrap agenda" aria-labelledby="agenda-title">
-        <h2 id="agenda-title"><?= $t('agenda_title') ?></h2>
-        <p id="agenda-places" role="status"></p>
-        <button id="agenda-retry-places" class="button" type="button" hidden><?= escape($copy['js']['retry']) ?></button>
-        <div class="agenda-layout" id="agenda-layout" hidden>
-            <div class="agenda-summary" aria-live="polite" aria-atomic="true">
-                <strong><?= $t('summary') ?></strong>
-                <p id="appointment-summary"></p>
+    <section id="como-funciona" class="section block block--violet" aria-labelledby="how-title">
+        <div class="wrap split">
+            <?php if (isset($studio[0])): ?><img class="split-photo" <?= imageAttributes($studio[0]) ?> alt="<?= $t('studio_alt') ?>" loading="lazy" decoding="async"><?php endif; ?>
+            <div>
+                <h2 id="how-title"><?= $t('how_title') ?></h2>
+                <ol class="steps">
+                    <?php foreach ($copy['steps'] as [$step, $detail]): ?>
+                        <li><h3><?= escape($step) ?></h3><p><?= escape($detail) ?></p></li>
+                    <?php endforeach; ?>
+                </ol>
             </div>
-            <div class="agenda-main">
-                <div id="picker">
-                    <div class="field">
-                        <label for="sede_id"><?= $t('where_label') ?></label>
-                        <select id="sede_id" name="sede_id" aria-describedby="error-sede_id"></select>
-                        <p id="error-sede_id" class="field-error" hidden></p>
-                    </div>
-                    <div id="calendar" hidden>
-                        <h3><?= $t('day_label') ?></h3>
-                        <div class="month-navigation">
-                            <button id="previous-month" class="button" type="button"><?= $t('previous') ?></button>
-                            <p id="calendar-month" aria-live="polite"></p>
-                            <button id="next-month" class="button" type="button"><?= $t('next') ?></button>
-                        </div>
-                        <p id="calendar-help" class="visually-hidden"><?= escape($copy['js']['calendar_help']) ?></p>
-                        <p id="calendar-status" role="status"></p>
-                        <button id="calendar-retry" class="button" type="button" hidden><?= escape($copy['js']['retry']) ?></button>
-                        <div id="date-grid" role="grid" aria-labelledby="calendar-month" aria-describedby="calendar-help error-fecha"></div>
-                        <p id="error-fecha" class="field-error" hidden></p>
-                    </div>
-                    <div id="time-picker" hidden>
-                        <h3 id="time-label" tabindex="-1"><?= $t('time_label') ?></h3>
-                        <p id="local-time"></p>
-                        <div id="times" role="group" aria-labelledby="time-label" aria-describedby="local-time error-hora"></div>
-                        <p id="error-hora" class="field-error" hidden></p>
-                    </div>
-                </div>
-                <p id="booking-status" class="booking-status" role="status" tabindex="-1"></p>
-                <form id="booking" action="api/citas.php" method="post" enctype="multipart/form-data" novalidate hidden>
-                    <input type="hidden" name="idioma" value="<?= $lang ?>">
-                    <fieldset id="booking-fields" class="booking-fields">
-                        <legend><?= $t('details') ?></legend>
-                        <div class="field-pair">
-                            <div class="field">
-                                <label for="nombre"><?= $t('name') ?></label>
-                                <input id="nombre" name="nombre" autocomplete="name" required aria-describedby="error-nombre">
-                                <p id="error-nombre" class="field-error" hidden></p>
-                            </div>
-                            <div class="field">
-                                <label for="telefono"><?= $t('phone') ?></label>
-                                <input id="telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="phone-help error-telefono">
-                                <p class="field-help" id="phone-help"><?= $t('phone_help') ?></p>
-                                <p id="error-telefono" class="field-error" hidden></p>
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="instagram"><?= $t('instagram') ?></label>
-                            <input id="instagram" name="instagram" autocapitalize="none" spellcheck="false" aria-describedby="error-instagram">
-                            <p id="error-instagram" class="field-error" hidden></p>
-                        </div>
-                        <div class="field">
-                            <label for="idea"><?= $t('idea') ?></label>
-                            <textarea id="idea" name="idea" rows="4" required aria-describedby="error-idea"></textarea>
-                            <p id="error-idea" class="field-error" hidden></p>
-                        </div>
-                        <div class="field">
-                            <label for="zona_cuerpo"><?= $t('body') ?></label>
-                            <input id="zona_cuerpo" name="zona_cuerpo" aria-describedby="error-zona_cuerpo">
-                            <p id="error-zona_cuerpo" class="field-error" hidden></p>
-                        </div>
-                        <fieldset class="field size-options" aria-describedby="error-tamano">
-                            <legend><?= $t('size') ?></legend>
-                            <label><input type="radio" name="tamano" value="chico" aria-describedby="error-tamano"> <?= $t('small') ?></label>
-                            <label><input type="radio" name="tamano" value="mediano" aria-describedby="error-tamano"> <?= $t('medium') ?></label>
-                            <label><input type="radio" name="tamano" value="grande" aria-describedby="error-tamano"> <?= $t('large') ?></label>
-                            <p id="error-tamano" class="field-error" hidden></p>
-                        </fieldset>
-                        <div class="field">
-                            <label for="fotos"><?= $t('photos') ?></label>
-                            <input id="fotos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-describedby="photos-help error-fotos">
-                            <p class="field-help" id="photos-help"><?= $t('photos_help') ?></p>
-                            <p id="error-fotos" class="field-error" hidden></p>
-                            <p id="photos-status" role="status"></p>
-                            <ul id="photo-previews" class="photo-previews"></ul>
-                        </div>
-                        <div class="field">
-                            <label class="check"><input id="mayor_edad" name="mayor_edad" type="checkbox" value="1" required aria-describedby="error-mayor_edad"> <?= $t('adult') ?></label>
-                            <p id="error-mayor_edad" class="field-error" hidden></p>
-                        </div>
-                        <div hidden><label for="sitio"><?= $t('honeypot') ?></label><input id="sitio" name="sitio" tabindex="-1" autocomplete="off"></div>
-                        <p class="privacy"><?= $t('privacy') ?></p>
-                    </fieldset>
-                    <button class="button button--solid" id="submit-booking" type="submit"><?= $t('submit') ?></button>
-                    <p id="submit-status" class="booking-status" role="status" tabindex="-1"></p>
-                </form>
-            </div>
-        </div>
-        <div id="booking-success" class="booking-success" hidden>
-            <h3 tabindex="-1"><?= $t('success_title') ?></h3>
-            <p><?= $t('success_copy') ?></p>
-            <p id="booking-folio"></p>
-            <p id="booking-confirmed-summary"></p>
-            <button id="download-appointment" class="button" type="button"><?= $t('ics') ?></button>
         </div>
     </section>
-    <dialog id="work-dialog" aria-labelledby="work-dialog-title">
-        <h3 id="work-dialog-title" class="visually-hidden"><?= $t('work') ?></h3>
-        <form method="dialog" class="dialog-close"><button type="submit" class="button"><?= $t('close') ?></button></form>
-        <img class="work-enlarged" alt="">
-        <div class="dialog-navigation">
-            <button class="button" type="button" data-step="-1"><?= $t('previous') ?></button>
-            <button class="button" type="button" data-step="1"><?= $t('next') ?></button>
+    <?php require __DIR__ . '/parciales/agenda.php'; ?>
+    <section id="preguntas" class="section" aria-labelledby="faq-title">
+        <div class="wrap split split--reverse">
+            <div>
+                <h2 id="faq-title"><?= $t('faq_title') ?></h2>
+                <div class="faq">
+                    <?php foreach ($copy['faq'] as [$question, $answer]): ?>
+                        <details><summary><?= escape($question) ?></summary><p><?= escape($answer) ?></p></details>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php if ($closing): ?><img class="split-photo" <?= imageAttributes($closing) ?> alt="" loading="lazy" decoding="async"><?php endif; ?>
         </div>
-        <span class="visually-hidden" id="work-current" aria-live="polite"></span>
+    </section>
+    <dialog id="work-dialog" class="piece" aria-labelledby="piece-title">
+        <div class="piece-image"><img alt=""></div>
+        <div class="piece-menu">
+            <h3 id="piece-title" tabindex="-1"></h3>
+            <p id="piece-note"></p>
+            <div class="piece-options">
+                <button type="button" class="option option--main" data-option="want"><strong><?= $t('want') ?></strong><span><?= $t('want_help') ?></span></button>
+                <button type="button" class="option" data-option="similar"><strong><?= $t('similar') ?></strong><span><?= $t('similar_help') ?></span></button>
+                <a class="option" href="https://ig.me/m/mariana.sketch" target="_blank" rel="noopener"><strong><?= $t('ask') ?></strong><span><?= $t('ask_help') ?></span></a>
+            </div>
+            <div class="piece-navigation">
+                <button type="button" class="round" data-step="-1" aria-label="<?= $t('previous') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <button type="button" class="round" data-step="1" aria-label="<?= $t('next') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+        </div>
+        <form method="dialog" class="piece-close"><button type="submit" class="round" aria-label="<?= $t('close') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
     </dialog>
+    <script type="application/json" id="piece-copy"><?= json_encode($copy['piece'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
 </main>
 <footer class="site-footer wrap">
     <a href="<?= $instagram ?>" aria-label="Instagram @mariana.sketch">@mariana.sketch</a>

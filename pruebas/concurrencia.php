@@ -28,11 +28,12 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     exit;
 }
 
-function probar_concurrencia(array $config, PDO $db, array $datos, DateTimeImmutable $ahora): void
+function probar_concurrencia(array $config, PDO $db, array $datos, DateTimeImmutable $ahora, ?array $otrosDatos = null): void
 {
     $procesos = [];
-    $entrada = json_encode([$config, $datos, $ahora->format(DATE_ATOM)], JSON_THROW_ON_ERROR);
-    for ($i = 0; $i < 2; $i++) {
+    $otrosDatos ??= $datos;
+    foreach ([$datos, $otrosDatos] as $solicitud) {
+        $entrada = json_encode([$config, $solicitud, $ahora->format(DATE_ATOM)], JSON_THROW_ON_ERROR);
         $proceso = proc_open([PHP_BINARY, __FILE__], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => STDERR], $tubos);
         if (!is_resource($proceso)) {
             throw new RuntimeException('No se pudo iniciar el proceso de prueba concurrente.');
@@ -59,6 +60,6 @@ function probar_concurrencia(array $config, PDO $db, array $datos, DateTimeImmut
     }
     sort($respuestas);
     igual(['creada', 'ocupado'], $respuestas);
-    igual(1, (int) consulta($db, 'SELECT COUNT(*) FROM citas WHERE turno_activo = ?',
-        [$datos['fecha'] . ' ' . $datos['hora']])->fetchColumn());
+    igual(1, (int) consulta($db, 'SELECT COUNT(*) FROM citas WHERE turno_activo IN (?, ?)',
+        [$datos['fecha'] . ' ' . $datos['hora'], $otrosDatos['fecha'] . ' ' . $otrosDatos['hora']])->fetchColumn());
 }
