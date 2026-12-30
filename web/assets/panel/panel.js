@@ -107,6 +107,55 @@ document.querySelectorAll("[data-ciudad]").forEach((formulario) => {
     pais.addEventListener("change", ponerZonas);
 });
 
+// Nueva cita: muestra las horas libres del día y solo pide el diseño cuando es flash.
+document.querySelectorAll("[data-nueva-cita]").forEach((formulario) => {
+    const { sede_id: sede, fecha, hora, tamano, tipo, diseno } = formulario.elements;
+    const cuadro = formulario.querySelector("[data-horas-libres]");
+    let consulta = 0;
+
+    const marcar = () => cuadro.querySelectorAll("button").forEach((boton) => boton.setAttribute("aria-pressed", String(boton.textContent === hora.value)));
+    const buscar = async () => {
+        const turno = ++consulta;
+        cuadro.hidden = true;
+        if (!sede.value || !fecha.value) {
+            return;
+        }
+        try {
+            const parametros = new URLSearchParams({ sede: sede.value, mes: fecha.value.slice(0, 7), tamano: tamano.value || "chico" });
+            const respuesta = await fetch(`../api/disponibilidad.php?${parametros}`);
+            if (!respuesta.ok) {
+                return;
+            }
+            const horas = (await respuesta.json()).dias[fecha.value] ?? [];
+            if (turno !== consulta) {
+                return;
+            }
+            const texto = document.createElement("p");
+            texto.textContent = horas.length ? "Horas libres ese día. Toca una:" : "No tienes horas libres ese día en esta ciudad.";
+            cuadro.replaceChildren(texto, ...horas.map((libre) => {
+                const boton = document.createElement("button");
+                boton.type = "button";
+                boton.textContent = libre;
+                boton.addEventListener("click", () => { hora.value = libre; marcar(); });
+                return boton;
+            }));
+            marcar();
+            cuadro.hidden = false;
+        } catch { /* Sin conexión se puede escribir la hora a mano. */ }
+    };
+    [sede, fecha, tamano].forEach((campo) => campo.addEventListener("change", buscar));
+    hora.addEventListener("change", marcar);
+    const soloFlash = () => {
+        formulario.querySelector("[data-solo-flash]").hidden = tipo.value !== "flash";
+        if (tipo.value !== "flash") {
+            diseno.value = "";
+        }
+    };
+    tipo.addEventListener("change", soloFlash);
+    soloFlash();
+    buscar();
+});
+
 // Avisos en el teléfono. En iPhone solo existen cuando la agenda se abre desde la pantalla de inicio.
 (() => {
     const puede = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

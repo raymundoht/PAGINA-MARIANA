@@ -63,11 +63,11 @@ function mensaje_agenda(AgendaError $error): string
     return match ($error->getMessage()) {
         'ocupado' => $error->conflicto
             ? 'Se cruza con la cita de ' . $error->conflicto['nombre'] . ' a las ' . $error->conflicto['hora'] . '.'
-            : 'Ese turno ya no está disponible. Elige otra fecha u hora.',
-        'traslape' => 'Ya tienes una estancia que coincide con esas fechas. Ajusta el inicio o el fin.',
+            : 'Esa hora ya no está disponible. Elige otra fecha u hora.',
+        'traslape' => 'Ya tienes fechas abiertas que se cruzan con esas. Ajusta el primer día o el último.',
         'citas_fuera' => $error->cantidad === 1
-            ? 'Este cambio dejaría 1 cita fuera de la estancia. Reagenda o cancela esa cita primero.'
-            : 'Este cambio dejaría ' . $error->cantidad . ' citas fuera de la estancia. Reagenda o cancela esas citas primero.',
+            ? 'Tienes 1 cita que quedaría fuera de estas fechas. Primero cámbiala de fecha o cancélala.'
+            : 'Tienes ' . $error->cantidad . ' citas que quedarían fuera de estas fechas. Primero cámbialas de fecha o cancélalas.',
         'no_encontrado' => 'El registro ya no está disponible.',
         'estado_cambiado' => 'La cita ya cambió de estado. Revisa las acciones disponibles.',
         'zona_citas' => 'El cambio de zona horaria afectaría citas ya guardadas. Revisa esas citas primero.',
@@ -152,7 +152,7 @@ function dias_estancia(string $dias): string
 function estado_etiqueta(string $estado): string
 {
     return match ($estado) {
-        'pendiente' => 'Pendiente',
+        'pendiente' => 'Por responder',
         'confirmada' => 'Confirmada',
         'realizada' => 'Realizada',
         'cancelada' => 'Cancelada',
@@ -237,6 +237,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="manifest" href="<?= $conNav ? e(url_panel('manifest.php', ['llave' => llave_de(db_panel(), $_SESSION['usuario_id'])])) : 'manifest.webmanifest' ?>">
 <link rel="apple-touch-icon" href="../assets/panel/logo-180.png">
+<script src="../assets/panel/tema.js?v=<?= filemtime(__DIR__ . '/../assets/panel/tema.js') ?>"></script>
 <link rel="stylesheet" href="../assets/panel/panel.css?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.css') ?>">
 <script src="../assets/panel/panel.js?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.js') ?>" defer></script>
 </head>
@@ -247,22 +248,27 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
     <span class="marca">Agenda Mariana</span>
     <a href="index.php" <?= $seccion === 'citas' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Citas</span><?php if ($pendientes > 0): ?><b class="globo"><?= e($pendientes) ?><i class="oculto"> por responder</i></b><?php endif; ?></a>
     <a href="calendario.php" <?= $seccion === 'calendario' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
-    <a href="lugares.php" <?= $seccion === 'lugares' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
+    <a href="lugares.php" <?= $seccion === 'lugares' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Ciudades</span></a>
     <a href="nueva.php" class="principal" <?= $seccion === 'nueva' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
-    <a href="avisos.php" class="ir-avisos" <?= $seccion === 'avisos' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/></svg><span>App y avisos</span></a>
+    <button type="button" class="solo-lateral cambiar-tema" data-cambiar-tema><svg viewBox="0 0 24 24" aria-hidden="true"><path class="luna" d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path class="sol" d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><span>Tema oscuro</span></button>
+    <a href="avisos.php" class="solo-lateral" <?= $seccion === 'avisos' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Ajustes</span></a>
 </nav>
 <?php endif; ?>
 <main id="contenido" class="<?= $conNav ? 'contenido' : 'acceso' ?>">
+<?php if ($conNav): ?>
+<div class="utiles">
+    <button type="button" class="cambiar-tema" data-cambiar-tema aria-label="Cambiar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="luna" d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path class="sol" d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button>
+    <a href="avisos.php" aria-label="Ajustes" <?= $seccion === 'avisos' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg></a>
+</div>
+<?php endif; ?>
 <?php if ($aviso): ?>
     <p class="aviso<?= $aviso['error'] ? ' aviso-error' : '' ?>" role="<?= $aviso['error'] ? 'alert' : 'status' ?>"><?= e($aviso['mensaje']) ?></p>
 <?php endif;
 }
 
-function fin_panel(bool $conNav = true): void
+function fin_panel(): void
 {
-    if ($conNav): ?>
-    <a class="boton avisos-movil" href="avisos.php">App y avisos</a>
-    <?php endif; ?>
+    ?>
 </main>
 </body>
 </html>

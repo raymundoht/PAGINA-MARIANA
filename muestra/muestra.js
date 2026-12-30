@@ -12,7 +12,8 @@
 .muestra--pagina{position:fixed;inset:auto .75rem .75rem auto}
 .muestra--nota{width:fit-content;margin:0 0 1rem;border-radius:1rem}
 @media(max-width:40rem){.muestra--pagina span{display:none}}
-.muestra--panel{position:absolute;inset:.75rem .75rem auto auto}
+.muestra--panel{width:fit-content;max-width:calc(100% - 6.5rem);margin:0 0 1rem}
+:root[data-tema=oscuro] .muestra{background:#f1f2f4;color:#111316}
 .muestra--aviso{position:fixed;inset:1rem 1rem auto;width:fit-content;margin:auto;padding:.8rem 1.4rem;font-size:1rem}`;
   document.head.append(css);
 
@@ -23,13 +24,35 @@
     const rest = document.createElement('span');
     rest.textContent = detail ?? '';
     badge.append(label, rest);
-    document.body.append(badge);
+    if (panel) document.querySelector('main').prepend(badge);
+    else document.body.append(badge);
     if (panel) return;
     const note = document.createElement('p');
     note.className = 'muestra muestra--nota';
     note.textContent = words[0];
     document.querySelector('#agenda-title')?.after(note);
   });
+
+  const realFetch = window.fetch.bind(window);
+  let data;
+  const cargar = () => data ??= realFetch(`${panel ? '../' : ''}muestra/datos.json`).then((response) => response.json());
+  const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  window.fetch = async (resource, options) => {
+    const url = new URL(typeof resource === 'string' ? resource : resource.url, location.href);
+    const endpoint = url.pathname.match(/\/api\/(\w+)\.php$/)?.[1];
+    if (!endpoint) return realFetch(resource, options);
+    const { sedes, dias } = await cargar();
+    if (endpoint === 'sedes') return reply(sedes);
+    if (endpoint === 'espera') return reply({ ok: true }, 201);
+    if (endpoint === 'disponibilidad') {
+      const { sede, mes, tamano } = Object.fromEntries(url.searchParams);
+      const today = new Date().toISOString().slice(0, 10);
+      const open = Object.entries(dias[`${sede}|${mes}|${tamano}`] ?? {}).filter(([day]) => day > today);
+      return reply({ mes, dias: Object.fromEntries(open) });
+    }
+    const venue = sedes.sedes.find(({ id }) => String(id) === options.body.get('sede_id'));
+    return reply({ folio: 'MUESTRA', ciudad: venue.ciudad, fecha: options.body.get('fecha'), hora: options.body.get('hora') }, 201);
+  };
 
   if (panel) {
     let timer;
@@ -53,26 +76,5 @@
       event.preventDefault();
       notice();
     }, true);
-    return;
   }
-
-  const realFetch = window.fetch.bind(window);
-  const data = realFetch('muestra/datos.json').then((response) => response.json());
-  const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-  window.fetch = async (resource, options) => {
-    const url = new URL(typeof resource === 'string' ? resource : resource.url, location.href);
-    const endpoint = url.pathname.match(/\/api\/(\w+)\.php$/)?.[1];
-    if (!endpoint) return realFetch(resource, options);
-    const { sedes, dias } = await data;
-    if (endpoint === 'sedes') return reply(sedes);
-    if (endpoint === 'espera') return reply({ ok: true }, 201);
-    if (endpoint === 'disponibilidad') {
-      const { sede, mes, tamano } = Object.fromEntries(url.searchParams);
-      const today = new Date().toISOString().slice(0, 10);
-      const open = Object.entries(dias[`${sede}|${mes}|${tamano}`] ?? {}).filter(([day]) => day > today);
-      return reply({ mes, dias: Object.fromEntries(open) });
-    }
-    const venue = sedes.sedes.find(({ id }) => String(id) === options.body.get('sede_id'));
-    return reply({ folio: 'MUESTRA', ciudad: venue.ciudad, fecha: options.body.get('fecha'), hora: options.body.get('hora') }, 201);
-  };
 })();

@@ -45,10 +45,10 @@ if ($metodo === 'POST') {
     $accion = texto($_POST['accion'] ?? '');
     $datos = $_POST;
     if ($accion === 'avisado') {
-        post_panel('lugares.php#espera', function () use ($db): string {
+        post_panel('lugares.php?ver=espera', function () use ($db): string {
             $id = id_valido($_POST['espera'] ?? null) ?? throw new AgendaError('validacion');
             marcar_espera_avisada($db, $id);
-            return 'Contacto marcado como avisado.';
+            return 'Listo, ya no aparece en la lista de espera.';
         });
     }
     try {
@@ -69,24 +69,24 @@ if ($metodo === 'POST') {
                 $datos['horarios'] = array_filter($datos['horarios'], static fn ($hora) => $hora !== '');
             }
             guardar_estancia($db, $datos, $idEstancia);
-            flash($idEstancia === null ? 'Creaste la estancia.' : 'Guardaste los cambios de la estancia.');
+            flash($idEstancia === null ? 'Listo, abriste esas fechas. Tus clientes ya pueden pedir cita.' : 'Guardaste los cambios de esas fechas.');
         } elseif ($idEstancia !== null && $accion === 'borrar_estancia') {
             borrar_estancia($db, $idEstancia);
-            flash('Borraste la estancia.');
+            flash('Quitaste esas fechas.');
         } elseif ($editarSede && $accion === 'guardar_sede') {
             $datos = completar_ciudad($datos);
             if ($idSede === null) {
                 foreach (sedes($db) as $sede) {
                     if (sin_acentos($sede['ciudad']) === sin_acentos($datos['ciudad'] ?? '') && $sede['pais'] === ($datos['pais'] ?? '')) {
                         flash('Ya tienes ' . $sede['ciudad'] . ' en tu lista.', true);
-                        redirigir('lugares.php#ciudades');
+                        redirigir('lugares.php?ver=ciudades');
                     }
                 }
             }
             guardar_sede($db, $datos, $idSede);
             flash($idSede !== null ? 'Guardaste los cambios de ' . texto($datos['ciudad']) . '.'
                 : 'Agregaste ' . texto($datos['ciudad']) . '. Tus clientes ya la ven con «Fechas por anunciar».');
-            redirigir('lugares.php#ciudades');
+            redirigir('lugares.php?ver=ciudades');
         } else {
             throw new AgendaError('validacion');
         }
@@ -127,19 +127,27 @@ if ($borrador && $borrador['destino'] === $destino) {
     $datos = ['sede_id' => (string) $idCiudad] + array_map(static fn (string $lista): array => explode(',', $lista), $ultima ?: []);
 }
 
-inicio_panel('Lugares', 'lugares', db: $db);
+$titulo = match (true) {
+    $editarEstancia => $idEstancia === null ? 'Abrir fechas' : 'Editar fechas',
+    $editarSede => $idSede === null ? 'Agregar ciudad' : 'Editar ' . texto($datos['ciudad'] ?? ''),
+    default => 'Ciudades',
+};
+$ver = in_array($_GET['ver'] ?? '', ['ciudades', 'espera'], true) ? $_GET['ver'] : 'fechas';
+inicio_panel($titulo, 'lugares', db: $db);
 ?>
-<header class="cabecera-pagina"><h1>Lugares</h1></header>
+<header class="cabecera-pagina">
+    <?php if ($editarEstancia || $editarSede): ?><a class="boton" href="<?= $editarSede ? 'lugares.php?ver=ciudades' : 'lugares.php' ?>">Volver</a><?php endif; ?>
+    <h1><?= e($titulo) ?></h1>
+    <?php if ($editarEstancia): ?><p>Elige dónde vas a estar y qué días y horas trabajas. Tus clientes solo podrán pedir cita en esos horarios.</p><?php endif; ?>
+</header>
 
 <?php if ($editarEstancia):
     $dias = is_array($datos['dias_semana'] ?? null) ? $datos['dias_semana'] : [];
     $horarios = is_array($datos['horarios'] ?? null) ? array_slice($datos['horarios'], 0, 42) : [''];
     $horarios = array_values($horarios ?: ['']);
     ?>
-    <a class="boton" href="lugares.php">Volver a lugares</a>
-    <h2><?= $idEstancia === null ? 'Nueva estancia' : 'Editar estancia' ?></h2>
     <?php if (!$sedes): ?>
-    <p class="vacio">Agrega una ciudad antes de abrir fechas en la agenda.</p>
+    <p class="vacio">Primero agrega la ciudad donde vas a tatuar.</p>
     <a class="boton" href="lugares.php?sede=nueva">Agregar ciudad</a>
     <?php else: ?>
     <form method="post" class="formulario formulario-pagina">
@@ -147,52 +155,50 @@ inicio_panel('Lugares', 'lugares', db: $db);
         <label>Ciudad<select name="sede_id" required><?php opciones_sede($sedes, id_valido($datos['sede_id'] ?? null), 'Elige una ciudad'); ?></select></label>
         <p class="grafito">¿No está en la lista? <a href="lugares.php?sede=nueva">Agregar otra ciudad</a></p>
         <div class="pareja">
-            <label>Inicio<input name="fecha_inicio" type="date" value="<?= e(texto($datos['fecha_inicio'] ?? '')) ?>" required></label>
-            <label>Fin<input name="fecha_fin" type="date" value="<?= e(texto($datos['fecha_fin'] ?? '')) ?>" required></label>
+            <label>Primer día<input name="fecha_inicio" type="date" value="<?= e(texto($datos['fecha_inicio'] ?? '')) ?>" required></label>
+            <label>Último día<input name="fecha_fin" type="date" value="<?= e(texto($datos['fecha_fin'] ?? '')) ?>" required></label>
         </div>
         <fieldset>
-            <legend>Días de la semana</legend>
+            <legend>¿Qué días trabajas?</legend>
             <div class="casillas">
                 <?php foreach (dias_es() as $numero => $dia): ?>
                 <label><input type="checkbox" name="dias_semana[]" value="<?= e($numero) ?>" <?= in_array((string) $numero, $dias, true) ? 'checked' : '' ?>><?= e(ucfirst($dia)) ?></label>
                 <?php endforeach; ?>
             </div>
         </fieldset>
-        <button name="accion" value="guardar_estancia" hidden>Guardar estancia</button>
+        <button name="accion" value="guardar_estancia" hidden><?= $idEstancia === null ? 'Abrir estas fechas' : 'Guardar cambios' ?></button>
         <fieldset id="horarios" data-horarios>
-            <legend>Horarios</legend>
+            <legend>¿A qué horas empiezas una cita?</legend>
             <div class="horarios-lista" data-horarios-lista>
                 <?php foreach ($horarios as $indice => $hora): ?>
                     <div class="campo-horario" data-campo-horario>
                         <label>Hora<input name="horarios[]" type="time" value="<?= e(texto($hora)) ?>"></label>
-                        <button name="accion" value="<?= e('quitar_hora:' . $indice) ?>" formnovalidate data-quitar-hora>Quitar hora</button>
+                        <button name="accion" value="<?= e('quitar_hora:' . $indice) ?>" formnovalidate data-quitar-hora>Quitar</button>
                     </div>
                 <?php endforeach; ?>
             </div>
             <template data-plantilla-hora>
                 <div class="campo-horario" data-campo-horario>
                     <label>Hora<input name="horarios[]" type="time"></label>
-                    <button type="button" data-quitar-hora>Quitar hora</button>
+                    <button type="button" data-quitar-hora>Quitar</button>
                 </div>
             </template>
-            <button class="agregar-hora" name="accion" value="agregar_hora" formnovalidate data-agregar-hora>Añadir hora</button>
+            <button class="agregar-hora" name="accion" value="agregar_hora" formnovalidate data-agregar-hora>Agregar otra hora</button>
         </fieldset>
-        <button class="principal" name="accion" value="guardar_estancia">Guardar estancia</button>
+        <button class="principal" name="accion" value="guardar_estancia"><?= $idEstancia === null ? 'Abrir estas fechas' : 'Guardar cambios' ?></button>
     </form>
     <?php if ($idEstancia !== null): ?>
-    <details class="formulario-pagina aviso">
-        <summary>Borrar estancia</summary>
-        <p>La estancia dejará de abrir fechas en la agenda.</p>
+    <details class="formulario-pagina quitar">
+        <summary>Quitar estas fechas</summary>
+        <p>Tus clientes ya no podrán pedir cita en estos días.</p>
         <form method="post">
             <?php csrf_campo(); ?>
-            <button name="accion" value="borrar_estancia">Sí, borrar estancia</button>
+            <button class="peligro" name="accion" value="borrar_estancia">Sí, quitar estas fechas</button>
         </form>
     </details>
     <?php endif; endif; ?>
 
 <?php elseif ($editarSede): ?>
-    <a class="boton" href="lugares.php">Volver a lugares</a>
-    <h2><?= $idSede === null ? 'Agregar ciudad' : 'Editar ' . e($datos['ciudad'] ?? '') ?></h2>
     <?php
     $catalogo = catalogo_ciudades();
     $pais = texto($datos['pais'] ?? '');
@@ -269,8 +275,8 @@ inicio_panel('Lugares', 'lugares', db: $db);
         <div class="renglon-lugar">
             <div><strong><?= e($estancia['sede']) ?></strong>
             <p><?= e(periodo_es($estancia['fecha_inicio'], $estancia['fecha_fin'])) ?></p>
-            <p><?= e(dias_estancia($estancia['dias_semana'])) ?> <span class="horas"><?= e(implode(' ', explode(',', $estancia['horarios']))) ?></span></p></div>
-            <a class="boton" href="<?= e(url_panel('lugares.php', ['estancia' => $estancia['id']])) ?>">Editar estancia</a>
+            <p><?= e(ucfirst(dias_estancia($estancia['dias_semana']))) ?> <span class="horas"><?= e(implode(' ', explode(',', $estancia['horarios']))) ?></span></p></div>
+            <a class="boton" href="<?= e(url_panel('lugares.php', ['estancia' => $estancia['id']])) ?>" aria-label="<?= e('Editar fechas en ' . $estancia['ciudad']) ?>">Editar</a>
         </div>
         <?php
         endforeach;
@@ -289,18 +295,26 @@ inicio_panel('Lugares', 'lugares', db: $db);
         }
     }
     ?>
+    <nav class="vistas" aria-label="Partes de Ciudades">
+        <?php $enEspera = array_sum(array_map('count', $espera));
+        foreach (['fechas' => 'Fechas', 'ciudades' => 'Ciudades', 'espera' => 'Lista de espera' . ($enEspera ? " ($enEspera)" : '')] as $clave => $etiqueta): ?>
+        <a href="<?= $clave === 'fechas' ? 'lugares.php' : 'lugares.php?ver=' . $clave ?>" <?= $ver === $clave ? 'aria-current="page"' : '' ?>><?= e($etiqueta) ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <?php if ($ver === 'fechas'): ?>
     <section class="seccion-lugares">
-        <div class="cabecera-seccion"><h2>Estancias próximas</h2><a class="principal" href="lugares.php?estancia=nueva">Crear estancia</a></div>
-        <?php if (!$proximas): ?><p class="vacio">Crea una estancia para abrir días y horas en la agenda.</p><?php endif; ?>
+        <div class="cabecera-seccion"><p>Los días que tus clientes pueden pedir cita.</p><a class="principal" href="lugares.php?estancia=nueva">Abrir fechas</a></div>
+        <?php if (!$proximas): ?><p class="vacio">Todavía no tienes fechas abiertas. Toca Abrir fechas para que te puedan pedir cita.</p><?php endif; ?>
         <?php $dibujarEstancias($proximas); ?>
         <?php if ($anteriores): ?>
-        <details><summary>Estancias anteriores</summary>
+        <details><summary>Fechas que ya pasaron</summary>
             <?php $dibujarEstancias(array_reverse($anteriores)); ?>
         </details>
         <?php endif; ?>
     </section>
+    <?php elseif ($ver === 'ciudades'): ?>
     <section class="seccion-lugares" id="ciudades">
-        <div class="cabecera-seccion"><h2>Ciudades</h2><a class="principal" href="lugares.php?sede=nueva">Agregar ciudad</a></div>
+        <div class="cabecera-seccion"><p>Las ciudades que aparecen en tu página, aunque aún no tengan fechas.</p><a class="principal" href="lugares.php?sede=nueva">Agregar ciudad</a></div>
         <?php if (!$sedes): ?><p class="vacio">Agrega la primera ciudad donde tatúas.</p><?php endif; ?>
         <?php foreach ($sedes as $sede): ?>
         <div class="renglon-lugar">
@@ -308,23 +322,26 @@ inicio_panel('Lugares', 'lugares', db: $db);
             <p><?= e($sede['nombre'] === $sede['ciudad'] ? $sede['pais'] : $sede['ciudad'] . ', ' . $sede['pais']) ?></p>
             <?php if (!$sede['activa']): ?><p class="grafito">No se muestra en tu página</p><?php endif; ?></div>
             <div class="acciones">
-                <?php if ($sede['activa']): ?><a class="boton" href="<?= e(url_panel('lugares.php', ['estancia' => 'nueva', 'ciudad' => $sede['id']])) ?>" aria-label="<?= e('Poner fechas en ' . $sede['ciudad']) ?>">Poner fechas</a><?php endif; ?>
+                <?php if ($sede['activa']): ?><a class="boton" href="<?= e(url_panel('lugares.php', ['estancia' => 'nueva', 'ciudad' => $sede['id']])) ?>" aria-label="<?= e('Abrir fechas en ' . $sede['ciudad']) ?>">Abrir fechas</a><?php endif; ?>
                 <a class="boton" href="<?= e(url_panel('lugares.php', ['sede' => $sede['id']])) ?>" aria-label="<?= e('Editar ' . $sede['ciudad']) ?>">Editar</a>
             </div>
         </div>
         <?php endforeach; ?>
     </section>
+    <?php else: ?>
     <section class="seccion-lugares" id="espera">
-        <h2>Lista de espera</h2>
-        <?php if (!$sedes): ?><p class="vacio">Aún no hay ciudades.</p><?php endif; ?>
+        <p>Personas que quieren tatuarse contigo en una ciudad sin fechas libres. Cuando abras fechas ahí, avísales desde aquí.</p>
+        <?php if (!$enEspera): ?><p class="vacio">Nadie está en espera por ahora.</p><?php endif; ?>
         <?php foreach ($sedes as $sede):
             $contactos = $espera[$sede['id']] ?? [];
+            if (!$contactos) {
+                continue;
+            }
             $estanciaAviso = $siguienteEstancia[$sede['id']] ?? null;
             ?>
         <section class="espera-sede">
-            <h3><?= e($sede['nombre']) ?> (<?= count($contactos) ?>)</h3>
-            <?php if (!$contactos): ?><p class="grafito">Sin contactos por avisar.</p><?php endif; ?>
-            <?php if ($contactos && !$estanciaAviso): ?><p class="grafito">Aún no hay turnos libres para avisar.</p><?php endif; ?>
+            <h2><?= e($sede['nombre']) ?> (<?= count($contactos) ?>)</h2>
+            <?php if (!$estanciaAviso): ?><p class="grafito">Todavía no hay horas libres aquí. <a href="<?= e(url_panel('lugares.php', ['estancia' => 'nueva', 'ciudad' => $sede['id']])) ?>">Abrir fechas</a></p><?php endif; ?>
             <?php foreach ($contactos as $contacto): ?>
             <article class="contacto-espera">
                 <div><strong><?= e($contacto['nombre']) ?></strong>
@@ -332,18 +349,18 @@ inicio_panel('Lugares', 'lugares', db: $db);
                 </div>
                 <?php if ($estanciaAviso): ?>
                     <details>
-                        <summary class="boton">WhatsApp</summary>
+                        <summary class="boton">Avisarle por WhatsApp</summary>
                         <?php editor_whatsapp('espera', (int) $contacto['id'], mensaje_espera($contacto, $estanciaAviso)); ?>
                     </details>
                 <?php endif; ?>
-                <form method="post" action="lugares.php#espera">
+                <form method="post" action="lugares.php?ver=espera">
                     <?php csrf_campo(); ?>
                     <input type="hidden" name="espera" value="<?= e($contacto['id']) ?>">
-                    <button name="accion" value="avisado">Marcar como avisado</button>
+                    <button name="accion" value="avisado">Ya le avisé</button>
                 </form>
             </article>
             <?php endforeach; ?>
         </section>
         <?php endforeach; ?>
     </section>
-<?php endif; fin_panel();
+<?php endif; endif; fin_panel();

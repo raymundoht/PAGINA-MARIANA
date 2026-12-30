@@ -41,53 +41,65 @@ $sedes = sedes($db, true);
 
 inicio_panel('Nueva cita', 'nueva', db: $db);
 ?>
-<header class="cabecera-pagina"><h1>Nueva cita</h1></header>
+<header class="cabecera-pagina"><h1>Nueva cita</h1><p>Para citas que ya acordaste por mensaje o en persona. Queda confirmada al guardarla.</p></header>
 <?php if (!$sedes): ?>
-<p class="vacio">Activa una ciudad en Lugares para crear una cita.</p>
-<a class="boton" href="lugares.php">Abrir Lugares</a>
+<p class="vacio">Primero agrega una ciudad para poder crear citas.</p>
+<a class="boton" href="lugares.php">Ir a Ciudades</a>
 <?php else: ?>
-<p>Elige una fecha de estancia y una hora libre. La cita quedará confirmada.</p>
-<form method="post" enctype="multipart/form-data" class="formulario formulario-pagina">
+<form method="post" enctype="multipart/form-data" class="formulario formulario-pagina" data-nueva-cita>
     <?php csrf_campo(); ?>
+    <fieldset>
+    <legend>¿Dónde y cuándo?</legend>
     <label>Ciudad<select name="sede_id" required><?php opciones_sede($sedes, id_valido($borrador['sede_id'] ?? null), 'Elige una ciudad'); ?></select></label>
     <div class="pareja">
         <label>Fecha<input name="fecha" type="date" value="<?= e(texto($borrador['fecha'] ?? '')) ?>" required></label>
-        <label>Hora local<input name="hora" type="time" value="<?= e(texto($borrador['hora'] ?? '')) ?>" required></label>
+        <label>Hora<input name="hora" type="time" value="<?= e(texto($borrador['hora'] ?? '')) ?>" required></label>
     </div>
+    <div class="horas-libres" data-horas-libres role="status" hidden></div>
+    </fieldset>
+    <fieldset>
+    <legend>¿Quién es?</legend>
     <div class="pareja">
         <label>Nombre<input name="nombre" value="<?= e(texto($borrador['nombre'] ?? '')) ?>" maxlength="120" required></label>
         <label>Teléfono<input name="telefono" type="tel" value="<?= e(texto($borrador['telefono'] ?? '')) ?>" maxlength="40" required></label>
     </div>
+    <details <?= !empty($borrador['instagram']) || ($borrador['idioma'] ?? 'es') !== 'es' ? 'open' : '' ?>>
+        <summary>Instagram e idioma (opcional)</summary>
     <label>Instagram<input name="instagram" value="<?= e(texto($borrador['instagram'] ?? '')) ?>" placeholder="@usuario" maxlength="31" autocapitalize="none"></label>
+    <label>Idioma del cliente<select name="idioma">
+        <?php foreach (['es' => 'Español', 'en' => 'Inglés', 'fr' => 'Francés'] as $valor => $nombre): ?>
+        <option value="<?= e($valor) ?>" <?= ($borrador['idioma'] ?? 'es') === $valor ? 'selected' : '' ?>><?= e($nombre) ?></option>
+        <?php endforeach; ?>
+    </select></label>
+    </details>
+    </fieldset>
+    <fieldset>
+    <legend>¿Qué se va a tatuar?</legend>
     <div class="pareja">
         <label>Tipo<select name="tipo">
             <?php foreach (tipos_panel() as $valor => $nombre): ?>
             <option value="<?= e($valor) ?>" <?= ($borrador['tipo'] ?? 'propia') === $valor ? 'selected' : '' ?>><?= e($nombre) ?></option>
             <?php endforeach; ?>
         </select></label>
-        <label>Diseño (solo para flash)<select name="diseno">
+        <label data-solo-flash>¿Cuál diseño?<select name="diseno">
             <option value="">Sin seleccionar</option>
             <?php foreach (disenos_flash() as $clave => $diseno): ?>
             <option value="<?= e($clave) ?>" <?= ($borrador['diseno'] ?? '') === $clave ? 'selected' : '' ?>><?= e($diseno['es']) ?></option>
             <?php endforeach; ?>
         </select></label>
     </div>
-    <label>Idea<textarea name="idea" rows="5" maxlength="5000" required><?= e(texto($borrador['idea'] ?? '')) ?></textarea></label>
+    <label>Descripción<textarea name="idea" rows="3" maxlength="5000" required><?= e(texto($borrador['idea'] ?? '')) ?></textarea></label>
     <div class="pareja">
         <label>Zona del cuerpo<input name="zona_cuerpo" value="<?= e(texto($borrador['zona_cuerpo'] ?? '')) ?>" maxlength="120" required></label>
         <label>Tamaño<select name="tamano" required>
-            <option value="">Elige un tamaño</option>
+            <option value="">Elige uno</option>
             <?php foreach (tamanos_panel() as $valor => $nombre): ?>
             <option value="<?= e($valor) ?>" <?= ($borrador['tamano'] ?? '') === $valor ? 'selected' : '' ?>><?= e($nombre) ?></option>
             <?php endforeach; ?>
         </select></label>
     </div>
-    <label>Fotos de referencia (obligatorias para cover-up)<input name="fotos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
-    <label>Idioma del cliente<select name="idioma">
-        <?php foreach (['es' => 'Español', 'en' => 'Inglés', 'fr' => 'Francés'] as $valor => $nombre): ?>
-        <option value="<?= e($valor) ?>" <?= ($borrador['idioma'] ?? 'es') === $valor ? 'selected' : '' ?>><?= e($nombre) ?></option>
-        <?php endforeach; ?>
-    </select></label>
-    <button class="principal">Crear cita confirmada</button>
+    <label>Fotos de referencia (si es cover-up, son obligatorias)<input name="fotos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+    </fieldset>
+    <button class="principal">Guardar cita</button>
 </form>
 <?php endif; fin_panel();

@@ -43,13 +43,14 @@ $horas = fecha_valida($fecha)
 $horaPropuesta = texto($_GET['hora'] ?? '');
 $ciudadPropuesta = $proponer && in_array($horaPropuesta, $horas, true)
     ? consulta($db, 'SELECT ciudad FROM sedes WHERE id = ?', [$sede])->fetchColumn() : false;
-$titulo = $proponer ? 'Proponer otra fecha' : 'Reagendar';
+$titulo = $proponer ? 'Proponer otra fecha' : 'Cambiar fecha';
 inicio_panel($titulo, 'citas', db: $db);
 ?>
 <header class="cabecera-pagina">
     <a class="boton" href="<?= e($volver) ?>">Volver a la cita</a>
     <h1><?= e($titulo) ?></h1>
     <p><?= e($cita['nombre']) ?>, <?= e(fecha_es($cita['fecha'], true, true)) ?>, <?= e(horas_cita($cita)) ?> en <?= e($cita['ciudad']) ?></p>
+    <p class="grafito"><?= $proponer ? 'Elige otro día y prepara el mensaje. La cita no cambia hasta que la guardes en Cambiar fecha.' : 'Usa esto cuando ya quedaron de acuerdo en otro día.' ?></p>
 </header>
 <?php if ($sedes): ?>
 <form method="get" class="formulario formulario-pagina">
@@ -71,18 +72,18 @@ inicio_panel($titulo, 'citas', db: $db);
     <label>Hora para el <?= e(fecha_es($fecha)) ?><select name="hora" required>
         <?php foreach ($horas as $hora): ?><option value="<?= e($hora) ?>" <?= $hora === $horaPropuesta ? 'selected' : '' ?>><?= e($hora) ?></option><?php endforeach; ?>
     </select></label>
-    <button class="principal"><?= $proponer ? 'Preparar mensaje' : 'Guardar nuevo turno' ?></button>
+    <button class="principal"><?= $proponer ? 'Preparar mensaje' : 'Guardar nueva fecha' ?></button>
 </form>
 <?php if ($ciudadPropuesta): ?>
 <section class="detalle-seccion">
     <h2>Propuesta por WhatsApp</h2>
-    <p>Cuando te confirme, guarda el cambio desde Reagendar.</p>
+    <p>Cuando te confirme, guárdalo en Cambiar fecha.</p>
     <?php editor_whatsapp('cita', $id, mensaje_cita($cita, 'proponer', ['ciudad' => $ciudadPropuesta, 'fecha' => $fecha, 'hora' => $horaPropuesta]), 'proponer'); ?>
 </section>
 <?php endif; ?>
 <?php elseif ($fecha !== ''): ?>
 <p class="vacio">No hay horas libres para ese día. Cambia la fecha o la ciudad y vuelve a buscar.</p>
 <?php endif; else: ?>
-<p class="vacio">Activa una ciudad en Lugares para reagendar esta cita.</p>
-<a class="boton" href="lugares.php">Abrir Lugares</a>
+<p class="vacio">Primero agrega una ciudad para poder cambiar la fecha.</p>
+<a class="boton" href="lugares.php">Ir a Ciudades</a>
 <?php endif; fin_panel();

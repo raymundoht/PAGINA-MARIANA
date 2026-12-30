@@ -49,4 +49,4 @@ inicio_panel('Entrar', conNav: false);
         <button class="principal">Entrar a la agenda</button>
     </form>
 </details>
-<?php fin_panel(false);
+<?php fin_panel();

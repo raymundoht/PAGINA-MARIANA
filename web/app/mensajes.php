@@ -95,7 +95,7 @@ function editor_whatsapp(string $origen, int $id, string $mensaje, string $tipo 
         <?php if (str_contains($mensaje, '[fecha]')): ?>
         <p class="grafito">Completa la fecha y la hora que quieres proponer.</p>
         <?php endif; ?>
-        <button>Abrir WhatsApp</button>
+        <button class="principal">Abrir WhatsApp</button>
     </form>
     <?php
 }

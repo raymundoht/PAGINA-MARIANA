@@ -57,10 +57,13 @@ foreach (consulta($db, "SELECT estancia_id, estado, COUNT(*) AS total FROM citas
 }
 $conteoEspera = consulta($db, 'SELECT sede_id, COUNT(*) AS total FROM espera WHERE avisado_en IS NULL GROUP BY sede_id')
     ->fetchAll(PDO::FETCH_KEY_PAIR);
-$paleta = ['#DCE6F8', '#D7ECE1', '#F3E0C5', '#F2DCE4', '#D3E6E9', '#E8EAC9', '#E9DEF0', '#F2DACD'];
+// Cada ciudad lleva su color en tema claro y en tema oscuro.
+$paleta = [['#DCE6F8', '#243A66'], ['#D7ECE1', '#1F4A38'], ['#F3E0C5', '#573F1B'], ['#F2DCE4', '#5A2B40'],
+    ['#D3E6E9', '#1C4850'], ['#E8EAC9', '#444818'], ['#E9DEF0', '#45305A'], ['#F2DACD', '#5C3322']];
 $colores = [];
 foreach (sedes($db) as $indice => $sede) {
-    $colores[$sede['id']] = $paleta[$indice] ?? sprintf('hsl(%d 55%% 86%%)', ($indice * 137) % 360);
+    $colores[$sede['id']] = vsprintf('--sede-clara:%s;--sede-oscura:%s', $paleta[$indice]
+        ?? [sprintf('hsl(%d 55%% 86%%)', ($indice * 137) % 360), sprintf('hsl(%d 40%% 24%%)', ($indice * 137) % 360)]);
 }
 $citas = [];
 foreach (consulta($db, 'SELECT c.*, s.nombre AS sede FROM citas c JOIN sedes s ON s.id = c.sede_id
@@ -90,7 +93,7 @@ $nombreMes = ucfirst(meses_es()[(int) $inicio->format('n')]) . ' de ' . $inicio-
 inicio_panel('Calendario', 'calendario', db: $db);
 ?>
 <header class="cabecera-pagina cabecera-calendario">
-    <h1>Calendario</h1>
+    <div><h1>Calendario</h1><p>El color de cada día dice en qué ciudad estás.</p></div>
     <?php $verVacaciones = ($_GET['vacaciones'] ?? '') === '1'; ?>
     <?php if (!$verVacaciones): ?><a class="principal" href="calendario.php?vacaciones=1#vacaciones" data-dialogo>Poner vacaciones</a><?php endif; ?>
 </header>
@@ -111,9 +114,88 @@ inicio_panel('Calendario', 'calendario', db: $db);
         </div>
     </form>
 <?= $verVacaciones ? '</section>' : '</dialog>' ?>
-<section class="viajes" aria-label="Línea de viajes">
-    <h2>Viajes</h2>
-    <?php if (!$viajes): ?><p class="vacio">Sin estancias programadas.</p><?php else:
+<div class="encabezado-mes" id="mes">
+    <h2 class="turno-grande"><?= e($nombreMes) ?></h2>
+    <nav class="acciones" aria-label="Cambiar de mes">
+        <?php if (mes_valido($anterior)): ?><a class="boton flecha" href="<?= e(url_panel('calendario.php', ['mes' => $anterior])) ?>" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a><?php endif; ?>
+        <a class="boton" href="<?= e(url_panel('calendario.php', ['mes' => substr($hoy, 0, 7), 'dia' => $hoy])) ?>">Hoy</a>
+        <?php if (mes_valido($siguiente)): ?><a class="boton flecha" href="<?= e(url_panel('calendario.php', ['mes' => $siguiente])) ?>" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></a><?php endif; ?>
+    </nav>
+</div>
+<table class="calendario" aria-label="<?= e($nombreMes) ?>">
+    <thead><tr><?php foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $rotulo): ?><th scope="col"><?= e($rotulo) ?></th><?php endforeach; ?></tr></thead>
+    <tbody>
+    <?php
+    $celdas = [...array_fill(0, (int) $inicio->format('N') - 1, ''), ...array_keys($calendario)];
+    foreach (array_chunk($celdas, 7) as $semana): ?>
+        <tr>
+        <?php foreach (array_pad($semana, 7, '') as $clave): ?>
+            <?php if ($clave === ''): ?><td></td><?php else:
+                $estancia = $calendario[$clave];
+                $bloqueado = isset($bloqueos[$clave]);
+                $turnos = count(array_filter($citas[$clave] ?? [], static fn (array $cita) => $cita['estado'] !== 'cancelada'));
+                $etiqueta = fecha_es($clave, true) . ($estancia ? ', ' . $estancia['sede'] : '')
+                    . ($bloqueado ? ', cerrado' : '') . ", $turnos " . ($turnos === 1 ? 'cita' : 'citas');
+                ?>
+                <td class="<?= $estancia ? 'en-estancia' : '' ?><?= $bloqueado ? ' dia-bloqueado' : '' ?>"
+                    <?php if ($estancia): ?>style="<?= e($colores[$estancia['sede_id']]) ?>"<?php endif; ?>>
+                    <a href="<?= e(url_panel('calendario.php', ['mes' => $mes, 'dia' => $clave]) . '#dia') ?>"
+                        aria-label="<?= e($etiqueta) ?>" <?= $fecha === $clave ? 'aria-current="date"' : '' ?>>
+                        <span class="numero-dia"><?= e((int) substr($clave, 8, 2)) ?></span>
+                        <?php if ($estancia): ?><span class="ciudad-dia"><?= e($estancia['sede']) ?></span><?php endif; ?>
+                        <?php if ($turnos): ?><span class="dia-citas"><?= e($turnos) ?> <?= $turnos === 1 ? 'cita' : 'citas' ?></span><?php endif; ?>
+                        <?php if ($bloqueado): ?><span class="bloqueado-texto">Cerrado</span><?php endif; ?>
+                    </a>
+                </td>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        </tr>
+    <?php endforeach; ?>
+    </tbody>
+</table>
+<?php if (!$periodos):
+    $sigue = array_values(array_filter($viajes, static fn (array $viaje): bool => $viaje['fecha_inicio'] > $rango[1]))[0] ?? null; ?>
+<p class="vacio">Este mes no tienes fechas abiertas.<?php if ($sigue): ?> Las siguientes son en <a href="<?= e(url_panel('calendario.php', ['mes' => substr($sigue['fecha_inicio'], 0, 7), 'dia' => $sigue['fecha_inicio']]) . '#mes') ?>"><?= e($sigue['ciudad'] . ', ' . lcfirst(periodo_es($sigue['fecha_inicio'], $sigue['fecha_fin']))) ?></a>.<?php endif; ?></p>
+<?php endif; ?>
+<ul class="leyenda-calendario" aria-label="Leyenda">
+    <?php $sedesMes = array_column($periodos, 'sede', 'sede_id');
+    foreach ($sedesMes as $sedeId => $nombre): ?>
+        <li><span class="muestra-calendario" style="<?= e($colores[$sedeId]) ?>"></span><?= e($nombre) ?></li>
+    <?php endforeach; ?>
+    <li><span class="muestra-calendario"></span>Sin ciudad</li>
+    <li><span class="muestra-calendario dia-bloqueado"></span>Día cerrado</li>
+</ul>
+<section id="dia" class="detalle-dia" aria-label="Detalle del día">
+<?php if ($fecha === ''): ?>
+    <p class="vacio">Toca un día para ver sus citas, crear una o cerrarlo.</p>
+<?php else:
+    $estanciaDia = $calendario[$fecha];
+    $bloqueado = isset($bloqueos[$fecha]);
+    $nueva = url_panel('nueva.php', ['fecha' => $fecha, 'sede' => $estanciaDia['sede_id'] ?? '']);
+    ?>
+    <h2><?= e(ucfirst(fecha_es($fecha, true, true))) ?></h2>
+    <p><?= $estanciaDia ? e(implode(', ', array_unique([$estanciaDia['sede'], $estanciaDia['ciudad']]))) : 'No tienes fechas abiertas este día.' ?></p>
+    <?php if ($bloqueado): ?><p><strong>Día cerrado.</strong> <?= e($bloqueos[$fecha]) ?></p><?php endif; ?>
+    <?php foreach ($citas[$fecha] ?? [] as $cita) { renglon_cita($cita); } ?>
+    <?php if (empty($citas[$fecha])): ?><p class="vacio">No hay citas para este día. <?= $estanciaDia && !$bloqueado ? '' : ($bloqueado ? '' : 'Para recibir citas, abre fechas en Ciudades.') ?></p><?php endif; ?>
+    <?php if ($estanciaDia && !$bloqueado): ?><p><a class="boton" href="<?= e($nueva) ?>">Crear cita para este día</a></p><?php endif; ?>
+    <?php if (!$bloqueado): ?><details><summary>Cerrar este día</summary><?php endif; ?>
+    <form method="post" action="<?= e($destino) ?>" class="formulario">
+        <?php csrf_campo(); ?>
+        <?php if ($bloqueado): ?><button name="accion" value="desbloquear">Volver a abrir este día</button>
+        <?php else: ?>
+            <p>Nadie podrá pedirte cita ese día.</p>
+            <label>Motivo (opcional, solo lo ves tú)<input name="motivo" maxlength="255"></label>
+            <?php if (!empty($citas[$fecha])): ?><p class="grafito">Las citas que ya tienes ese día no se borran.</p><?php endif; ?>
+            <button name="accion" value="bloquear">Cerrar este día</button>
+        <?php endif; ?>
+    </form>
+    <?php if (!$bloqueado): ?></details><?php endif; ?>
+<?php endif; ?>
+</section>
+<section class="viajes" aria-labelledby="titulo-viajes">
+    <h2 id="titulo-viajes">Dónde vas a estar</h2>
+    <?php if (!$viajes): ?><p class="vacio">Todavía no abres fechas en ninguna ciudad. <a href="lugares.php?estancia=nueva">Abrir fechas</a></p><?php else:
         $finAnterior = null; ?>
     <ol class="linea-viajes">
         <?php foreach ($viajes as $viaje):
@@ -121,16 +203,21 @@ inicio_panel('Calendario', 'calendario', db: $db);
             $finHueco = $inicioViaje->modify('-1 day')->format('Y-m-d');
             $inicioHueco = $finAnterior?->modify('+1 day')->format('Y-m-d');
             if ($inicioHueco !== null && $inicioHueco <= $finHueco): ?>
-                <li class="viaje viaje-hueco"><p>Sin lugar, <?= e(lcfirst(periodo_es($inicioHueco, $finHueco, false))) ?></p></li>
+                <li class="viaje viaje-hueco"><p>Sin ciudad, <?= e(lcfirst(periodo_es($inicioHueco, $finHueco, false))) ?></p></li>
             <?php endif;
             $finAnterior = new DateTimeImmutable($viaje['fecha_fin'], new DateTimeZone('UTC'));
             $conteo = $conteoCitas[$viaje['id']] ?? [];
             $mesViaje = substr($viaje['fecha_inicio'], 0, 7);
             ?>
-            <li class="viaje" style="--sede-fondo:<?= e($colores[$viaje['sede_id']]) ?>">
+            <li class="viaje" style="<?= e($colores[$viaje['sede_id']]) ?>">
                 <strong><a href="<?= e(url_panel('calendario.php', ['mes' => $mesViaje, 'dia' => $viaje['fecha_inicio']]) . '#mes') ?>"><?= e($viaje['ciudad']) ?></a></strong>
                 <p><?= e(periodo_es($viaje['fecha_inicio'], $viaje['fecha_fin'])) ?></p>
-                <p><?= e($conteo['confirmada'] ?? 0) ?> confirmadas, <?= e($conteo['pendiente'] ?? 0) ?> por responder, <?= e($conteoEspera[$viaje['sede_id']] ?? 0) ?> en espera</p>
+                <?php $resumen = array_filter([
+                    ($n = $conteo['confirmada'] ?? 0) ? $n . ($n === 1 ? ' confirmada' : ' confirmadas') : '',
+                    ($n = $conteo['pendiente'] ?? 0) ? "$n por responder" : '',
+                    ($n = (int) ($conteoEspera[$viaje['sede_id']] ?? 0)) ? "$n en lista de espera" : '',
+                ]); ?>
+                <p><?= e($resumen ? implode(', ', $resumen) : 'Sin citas todavía') ?></p>
             </li>
         <?php endforeach; ?>
     </ol>
@@ -163,76 +250,4 @@ inicio_panel('Calendario', 'calendario', db: $db);
     <?php endif; endforeach; ?>
 </section>
 <?php endif; ?>
-<div class="encabezado-mes" id="mes">
-    <h2 class="turno-grande"><?= e($nombreMes) ?></h2>
-    <nav class="acciones" aria-label="Cambiar de mes">
-        <?php if (mes_valido($anterior)): ?><a class="boton" href="<?= e(url_panel('calendario.php', ['mes' => $anterior])) ?>">Mes anterior</a><?php endif; ?>
-        <a class="boton" href="<?= e(url_panel('calendario.php', ['mes' => substr($hoy, 0, 7), 'dia' => $hoy])) ?>">Hoy</a>
-        <?php if (mes_valido($siguiente)): ?><a class="boton" href="<?= e(url_panel('calendario.php', ['mes' => $siguiente])) ?>">Mes siguiente</a><?php endif; ?>
-    </nav>
-</div>
-<table class="calendario" aria-label="<?= e($nombreMes) ?>">
-    <thead><tr><?php foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $rotulo): ?><th scope="col"><?= e($rotulo) ?></th><?php endforeach; ?></tr></thead>
-    <tbody>
-    <?php
-    $celdas = [...array_fill(0, (int) $inicio->format('N') - 1, ''), ...array_keys($calendario)];
-    foreach (array_chunk($celdas, 7) as $semana): ?>
-        <tr>
-        <?php foreach (array_pad($semana, 7, '') as $clave): ?>
-            <?php if ($clave === ''): ?><td></td><?php else:
-                $estancia = $calendario[$clave];
-                $bloqueado = isset($bloqueos[$clave]);
-                $turnos = count(array_filter($citas[$clave] ?? [], static fn (array $cita) => $cita['estado'] !== 'cancelada'));
-                $etiqueta = fecha_es($clave, true) . ($estancia ? ', ' . $estancia['sede'] : '')
-                    . ($bloqueado ? ', cerrado' : '') . ", $turnos " . ($turnos === 1 ? 'cita' : 'citas');
-                ?>
-                <td class="<?= $estancia ? 'en-estancia' : '' ?><?= $bloqueado ? ' dia-bloqueado' : '' ?>"
-                    <?php if ($estancia): ?>style="--sede-fondo:<?= e($colores[$estancia['sede_id']]) ?>"<?php endif; ?>>
-                    <a href="<?= e(url_panel('calendario.php', ['mes' => $mes, 'dia' => $clave]) . '#dia') ?>"
-                        aria-label="<?= e($etiqueta) ?>" <?= $fecha === $clave ? 'aria-current="date"' : '' ?>>
-                        <span class="numero-dia"><?= e((int) substr($clave, 8, 2)) ?></span>
-                        <?php if ($estancia): ?><span class="ciudad-dia"><?= e($estancia['sede']) ?></span><?php endif; ?>
-                        <?php if ($turnos): ?><span class="dia-citas"><?= e($turnos) ?> <?= $turnos === 1 ? 'cita' : 'citas' ?></span><?php endif; ?>
-                        <?php if ($bloqueado): ?><span class="bloqueado-texto">Cerrado</span><?php endif; ?>
-                    </a>
-                </td>
-            <?php endif; ?>
-        <?php endforeach; ?>
-        </tr>
-    <?php endforeach; ?>
-    </tbody>
-</table>
-<ul class="leyenda-calendario" aria-label="Leyenda">
-    <?php $sedesMes = array_column($periodos, 'sede', 'sede_id');
-    foreach ($sedesMes as $sedeId => $nombre): ?>
-        <li><span class="muestra-calendario" style="--sede-fondo:<?= e($colores[$sedeId]) ?>"></span><?= e($nombre) ?></li>
-    <?php endforeach; ?>
-    <li><span class="muestra-calendario"></span>Sin lugar</li>
-    <li><span class="muestra-calendario dia-bloqueado"></span>Día cerrado</li>
-</ul>
-<section id="dia" class="detalle-dia" aria-label="Detalle del día">
-<?php if ($fecha === ''): ?>
-    <p class="vacio">Elige un día para ver sus citas o cerrarlo.</p>
-<?php else:
-    $estanciaDia = $calendario[$fecha];
-    $bloqueado = isset($bloqueos[$fecha]);
-    $nueva = url_panel('nueva.php', ['fecha' => $fecha, 'sede' => $estanciaDia['sede_id'] ?? '']);
-    ?>
-    <h2><?= e(ucfirst(fecha_es($fecha, true, true))) ?></h2>
-    <p><?= $estanciaDia ? e($estanciaDia['sede'] . ', ' . $estanciaDia['ciudad']) : 'Sin estancia programada' ?></p>
-    <?php if ($bloqueado): ?><p><strong>Día cerrado.</strong> <?= e($bloqueos[$fecha]) ?></p><?php endif; ?>
-    <?php foreach ($citas[$fecha] ?? [] as $cita) { renglon_cita($cita); } ?>
-    <?php if (empty($citas[$fecha])): ?><p class="vacio">No hay citas para este día. <?= $estanciaDia && !$bloqueado ? 'Puedes crear una cita manual.' : 'Revisa las fechas en Lugares.' ?></p><?php endif; ?>
-    <?php if ($estanciaDia && !$bloqueado): ?><p><a class="boton" href="<?= e($nueva) ?>">Crear cita para este día</a></p><?php endif; ?>
-    <form method="post" action="<?= e($destino) ?>" class="formulario">
-        <?php csrf_campo(); ?>
-        <?php if ($bloqueado): ?><button name="accion" value="desbloquear">Volver a abrir este día</button>
-        <?php else: ?>
-            <label>Motivo (opcional, solo lo ves tú)<input name="motivo" maxlength="255"></label>
-            <?php if (!empty($citas[$fecha])): ?><p class="grafito">Las citas guardadas seguirán en la agenda.</p><?php endif; ?>
-            <button name="accion" value="bloquear">Cerrar este día</button>
-        <?php endif; ?>
-    </form>
-<?php endif; ?>
-</section>
 <?php fin_panel();

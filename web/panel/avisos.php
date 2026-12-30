@@ -51,9 +51,9 @@ if ($metodo === 'POST') {
 
 $otros = (int) consulta($db, 'SELECT COUNT(*) FROM dispositivos WHERE usuario_id = ? AND id <> ? AND expira_en > UTC_TIMESTAMP()',
     [$_SESSION['usuario_id'], $_SESSION['dispositivo'] ?? 0])->fetchColumn();
-inicio_panel('App y avisos', 'avisos', db: $db);
+inicio_panel('Ajustes', 'avisos', db: $db);
 ?>
-<header class="cabecera-pagina"><h1>App y avisos</h1></header>
+<header class="cabecera-pagina"><h1>Ajustes</h1></header>
 <div class="avisos-pagina" data-avisos="<?= e(b64url(clave_publica_cruda(clave_avisos($db)))) ?>">
     <?php csrf_campo(); ?>
     <section class="tarjeta-avisos" data-instalar>
@@ -62,7 +62,7 @@ inicio_panel('App y avisos', 'avisos', db: $db);
             <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone. Si estás en otra pantalla, escanea <a href="#link-personal">tu código QR</a>.</li>
             <li>Toca <strong>Compartir</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5v10h14v-10h-2"/></svg>. Si no lo ves, está dentro del botón de los tres puntos.</li>
             <li>Elige <strong>Agregar a inicio</strong> y toca <strong>Agregar</strong>.</li>
-            <li>Abre la app <strong>Agenda</strong> desde tu pantalla de inicio y vuelve a esta sección para activar los avisos.</li>
+            <li>Abre la app <strong>Agenda</strong> desde tu pantalla de inicio y entra a Ajustes, arriba a la derecha, para activar los avisos.</li>
         </ol>
     </section>
     <section class="tarjeta-avisos" data-activar>
@@ -73,6 +73,24 @@ inicio_panel('App y avisos', 'avisos', db: $db);
             <button type="button" data-accion-avisos="probar" hidden>Mandar uno de prueba</button>
             <button type="button" data-accion-avisos="desactivar" hidden>Desactivar en este dispositivo</button>
         </div>
+    </section>
+    <section class="tarjeta-avisos">
+        <h2>Apariencia</h2>
+        <fieldset class="elegir-tema">
+            <legend class="oculto">Tema de la agenda</legend>
+            <label><input type="radio" name="tema" value="claro"><span>Claro</span></label>
+            <label><input type="radio" name="tema" value="oscuro"><span>Oscuro</span></label>
+            <label><input type="radio" name="tema" value="auto" checked><span>Automático</span></label>
+        </fieldset>
+        <p class="grafito">Automático usa el mismo tema que tu teléfono.</p>
+    </section>
+    <section class="tarjeta-avisos ayuda" id="ayuda">
+        <h2>¿Cómo se usa?</h2>
+        <details><summary>Me pidieron una cita</summary><p>Aparece en <a href="index.php">Citas</a>, en Por responder. Ahí ves la foto y la idea. Toca Aceptar, elige cuánto tiempo necesitas y avísale por WhatsApp.</p></details>
+        <details><summary>Voy a tatuar en otra ciudad</summary><p>Entra a <a href="lugares.php">Ciudades</a> y toca Abrir fechas. Elige la ciudad, los días y las horas. En ese momento ya te pueden pedir cita.</p></details>
+        <details><summary>Quiero descansar o tomar vacaciones</summary><p>En <a href="calendario.php">Calendario</a> toca Poner vacaciones. Si es un solo día, toca ese día y luego Cerrar este día.</p></details>
+        <details><summary>Quedé con alguien por mensaje</summary><p>Guárdala tú en <a href="nueva.php">Nueva cita</a>, así esa hora ya no le sale libre a nadie más.</p></details>
+        <details><summary>Alguien quiere cambiar su fecha</summary><p>Abre su cita y toca Cambiar fecha. Te muestra solo las horas que tienes libres.</p></details>
     </section>
     <section class="tarjeta-avisos" id="link-personal">
         <h2>Tu link personal</h2>
@@ -85,8 +103,8 @@ inicio_panel('App y avisos', 'avisos', db: $db);
         <h2>Dispositivos</h2>
         <p>La agenda está abierta en este dispositivo<?= $otros === 0 ? '' : ($otros === 1 ? ' y en otro más' : ' y en otros ' . e($otros)) ?>. Si pierdes un teléfono o alguien ve tu link, ciérrala en los demás: tu link cambia y el anterior deja de servir.</p>
         <div class="acciones">
-            <form method="post"><?php csrf_campo(); ?><button name="accion" value="cerrar_otros">Cerrar en los demás</button></form>
-            <form method="post" action="salir.php"><?php csrf_campo(); ?><button>Cerrar en este</button></form>
+            <form method="post"><?php csrf_campo(); ?><button name="accion" value="cerrar_otros">Cerrar sesión en los demás</button></form>
+            <form method="post" action="salir.php"><?php csrf_campo(); ?><button class="peligro">Cerrar sesión en este</button></form>
         </div>
     </section>
 </div>
