@@ -227,8 +227,8 @@ endif; ?>
 </section>
 <?php endif; ?>
 <a class="invita-avisos" href="avisos.php" data-invita-avisos hidden>
-    <span><strong>Recibe un aviso con cada cita nueva</strong><br>Pon la agenda en tu iPhone, toma un minuto.</span>
-    <span class="boton">Activar</span>
+    <span><strong data-invita-titulo>Ten tu agenda como app</strong><br><span data-invita-texto>Ponla en tu pantalla de inicio y ábrela con un toque.</span></span>
+    <span class="boton" data-invita-boton>Instalar</span>
 </a>
 <?php
 else:

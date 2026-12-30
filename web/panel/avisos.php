@@ -56,14 +56,27 @@ inicio_panel('Ajustes', 'avisos', db: $db);
 <header class="cabecera-pagina"><h1>Ajustes</h1></header>
 <div class="avisos-pagina" data-avisos="<?= e(b64url(clave_publica_cruda(clave_avisos($db)))) ?>">
     <?php csrf_campo(); ?>
-    <section class="tarjeta-avisos" data-instalar>
-        <h2>Pon la agenda en tu iPhone</h2>
-        <ol class="pasos-app">
-            <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone. Si estás en otra pantalla, escanea <a href="#link-personal">tu código QR</a>.</li>
+    <section class="tarjeta-avisos instalar" data-instalar>
+        <h2>Ten tu agenda como app</h2>
+        <p>Se instala una sola vez y queda en tu pantalla de inicio, junto a tus otras apps.</p>
+        <button type="button" class="principal" data-instalar-app hidden>Instalar la app</button>
+        <ol class="pasos-app" data-pasos="safari">
             <li>Toca <strong>Compartir</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5v10h14v-10h-2"/></svg>. Si no lo ves, está dentro del botón de los tres puntos.</li>
-            <li>Elige <strong>Agregar a inicio</strong> y toca <strong>Agregar</strong>.</li>
-            <li>Abre la app <strong>Agenda</strong> desde tu pantalla de inicio y entra a Ajustes, arriba a la derecha, para activar los avisos.</li>
+            <li>Baja un poco y elige <strong>Agregar a inicio</strong>.</li>
+            <li>Toca <strong>Agregar</strong>. Desde ahora abres tu agenda con el ícono de la sillita, sin link ni contraseña.</li>
         </ol>
+        <ol class="pasos-app" data-pasos="chrome" hidden>
+            <li>Toca <strong>Compartir</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5v10h14v-10h-2"/></svg>, junto a la dirección de la página.</li>
+            <li>Baja un poco y elige <strong>Agregar a inicio</strong>. Si no aparece, toca <strong>Más</strong>.</li>
+            <li>Toca <strong>Agregar</strong>. Desde ahora abres tu agenda con el ícono de la sillita, sin link ni contraseña.</li>
+        </ol>
+        <ol class="pasos-app" data-pasos="android" hidden>
+            <li>Toca los <strong>tres puntos</strong>, arriba a la derecha.</li>
+            <li>Elige <strong>Agregar a pantalla principal</strong> y luego <strong>Instalar</strong>.</li>
+            <li>Desde ahora abres tu agenda con el ícono de la sillita, sin link ni contraseña.</li>
+        </ol>
+        <p data-pasos="dentro" hidden>Abriste la agenda dentro de otra app y desde ahí no se puede instalar. Toca los tres puntos y elige <strong>Abrir en el navegador</strong>.</p>
+        <p data-pasos="computadora" hidden>Para tenerla en tu celular, <a href="#link-personal">muestra tu código QR</a> y escanéalo con la cámara.</p>
     </section>
     <section class="tarjeta-avisos" data-activar>
         <h2>Avisos de citas nuevas</h2>

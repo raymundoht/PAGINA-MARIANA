@@ -169,7 +169,14 @@ document.querySelectorAll("[data-nueva-cita]").forEach((formulario) => {
     }
     const invitacion = document.querySelector("[data-invita-avisos]");
     if (invitacion) {
-        invitacion.hidden = !((esIphone && !instalada) || (puede && Notification.permission === "default" && (instalada || matchMedia("(pointer: coarse)").matches)));
+        const faltaInstalar = !instalada && matchMedia("(pointer: coarse)").matches;
+        const faltanAvisos = instalada && puede && Notification.permission === "default";
+        if (faltanAvisos) {
+            invitacion.querySelector("[data-invita-titulo]").textContent = "Recibe un aviso con cada cita nueva";
+            invitacion.querySelector("[data-invita-texto]").textContent = "Aunque tengas la app cerrada.";
+            invitacion.querySelector("[data-invita-boton]").textContent = "Activar";
+        }
+        invitacion.hidden = !(faltaInstalar || faltanAvisos);
     }
 
     const pagina = document.querySelector("[data-avisos]");
@@ -179,6 +186,27 @@ document.querySelectorAll("[data-nueva-cita]").forEach((formulario) => {
     const estado = pagina.querySelector("[data-estado-avisos]");
     const botones = Object.fromEntries([...pagina.querySelectorAll("[data-accion-avisos]")].map((boton) => [boton.dataset.accionAvisos, boton]));
     pagina.querySelector("[data-instalar]").hidden = instalada;
+    // Cada navegador guarda la opción en un lugar distinto: solo se muestran los pasos del que está abierto.
+    const agente = navigator.userAgent;
+    const navegador = /Instagram|FBAN|FBAV|; wv\)/.test(agente) ? "dentro"
+        : esIphone ? (/CriOS/.test(agente) ? "chrome" : "safari") : /Android/.test(agente) ? "android" : "computadora";
+    const mostrarPasos = (cual) => pagina.querySelectorAll("[data-pasos]").forEach((pasos) => { pasos.hidden = pasos.dataset.pasos !== cual; });
+    mostrarPasos(navegador);
+    const instalar = pagina.querySelector("[data-instalar-app]");
+    addEventListener("beforeinstallprompt", (evento) => {
+        // Chrome en Android y en computadora permite instalar con un solo botón.
+        evento.preventDefault();
+        instalar.hidden = false;
+        mostrarPasos("");
+        instalar.onclick = async () => {
+            instalar.hidden = true;
+            evento.prompt();
+            if ((await evento.userChoice).outcome !== "accepted") {
+                mostrarPasos(navegador);
+            }
+        };
+    });
+    addEventListener("appinstalled", () => { pagina.querySelector("[data-instalar]").hidden = true; });
     const mostrar = (texto, visibles) => {
         estado.textContent = texto;
         Object.entries(botones).forEach(([accion, boton]) => { boton.hidden = !visibles.includes(accion); });
@@ -242,7 +270,7 @@ document.querySelectorAll("[data-nueva-cita]").forEach((formulario) => {
     }));
 
     if (!puede) {
-        mostrar(esIphone && !instalada ? "Primero pon la agenda en tu pantalla de inicio con los pasos de arriba."
+        mostrar(esIphone && !instalada ? "Primero instala la app con los pasos de arriba. Después ábrela desde su ícono, entra a Ajustes y activa los avisos."
             : "Este navegador no puede recibir avisos. Actualiza tu teléfono o abre la agenda desde tu pantalla de inicio.", []);
         return;
     }
