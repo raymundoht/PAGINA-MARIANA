@@ -218,3 +218,18 @@ document.querySelector("[data-copiar-link]")?.addEventListener("click", async (e
         estado.textContent = link; // Sin permiso para copiar: se muestra para copiarlo a mano.
     }
 });
+
+document.querySelector("[data-ver-qr]")?.addEventListener("click", (evento) => {
+    const boton = evento.currentTarget;
+    const cuadro = document.querySelector("[data-qr]");
+    const abrir = cuadro.hidden;
+    if (abrir && !cuadro.firstChild) {
+        cuadro.innerHTML = codigoQr(new URL(document.querySelector("[data-copiar-link]").dataset.copiarLink, location.href).href);
+    }
+    cuadro.hidden = !abrir;
+    boton.setAttribute("aria-expanded", String(abrir));
+    boton.textContent = abrir ? "Ocultar código QR" : "Mostrar código QR";
+    if (abrir) {
+        cuadro.scrollIntoView({ block: "center" }); // En el celular, la barra de abajo lo taparía.
+    }
+});

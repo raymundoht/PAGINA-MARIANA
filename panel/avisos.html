@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../web/assets/panel/icono-192.png">
-<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798589547">
-<script src="../web/assets/panel/panel.js?v=1798589277" defer></script>
+<link rel="stylesheet" href="../web/assets/panel/panel.css?v=1798589869">
+<script src="../web/assets/panel/panel.js?v=1798589947" defer></script>
 </head>
 <body class="pagina-panel">
 <a class="salto" href="#contenido">Ir al contenido</a>
@@ -29,7 +29,7 @@
         <section class="tarjeta-avisos" data-instalar>
         <h2>Pon la agenda en tu iPhone</h2>
         <ol class="pasos-app">
-            <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone.</li>
+            <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone. Si estás en otra pantalla, escanea <a href="#link-personal">tu código QR</a>.</li>
             <li>Toca <strong>Compartir</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5v10h14v-10h-2"/></svg>. Si no lo ves, está dentro del botón de los tres puntos.</li>
             <li>Elige <strong>Agregar a inicio</strong> y toca <strong>Agregar</strong>.</li>
             <li>Abre la app <strong>Agenda</strong> desde tu pantalla de inicio y vuelve a esta sección para activar los avisos.</li>
@@ -44,21 +44,23 @@
             <button type="button" data-accion-avisos="desactivar" hidden>Desactivar en este dispositivo</button>
         </div>
     </section>
-    <section class="tarjeta-avisos">
+    <section class="tarjeta-avisos" id="link-personal">
         <h2>Tu link personal</h2>
-        <p>Con este link entras directo desde otro teléfono o computadora. Quien lo tenga puede ver tu agenda, así que no lo compartas.</p>
-        <div class="acciones"><button type="button" data-copiar-link="index.html">Copiar mi link</button></div>
+        <p>Para entrar desde otro teléfono, abre el código QR aquí y escanéalo con la cámara. Quien tenga tu código o tu link puede ver tu agenda, así que no lo compartas.</p>
+        <div class="acciones"><button type="button" class="principal" data-ver-qr aria-expanded="false">Mostrar código QR</button><button type="button" data-copiar-link="avisos.html">Copiar mi link</button></div>
         <p data-link-copiado role="status"></p>
+        <div class="codigo-qr" data-qr hidden></div>
     </section>
     <section class="tarjeta-avisos">
         <h2>Dispositivos</h2>
-        <p>La agenda está abierta en este dispositivo y en otro más. Si pierdes un teléfono o alguien ve tu link, ciérrala en los demás: tu link cambia y el anterior deja de servir.</p>
+        <p>La agenda está abierta en este dispositivo y en otros 3. Si pierdes un teléfono o alguien ve tu link, ciérrala en los demás: tu link cambia y el anterior deja de servir.</p>
         <div class="acciones">
             <form method="post"><button name="accion" value="cerrar_otros">Cerrar en los demás</button></form>
             <form method="post" action="salir.php"><button>Cerrar en este</button></form>
         </div>
     </section>
 </div>
+<script src="../web/assets/panel/qr.js?v=1798589790" defer></script>
     <a class="boton avisos-movil" href="avisos.html">App y avisos</a>
     </main>
 </body>

@@ -77,7 +77,7 @@ while cola:
     vistas.add(c)
     p = leer('panel/' + c[0] + ('?' + urllib.parse.urlencode(c[1]) if c[1] else ''))
     assert 'name="respaldo"' not in p, 'La sesión no se abrió'
-    p = p.replace(f'manifest.php?llave={llave}', 'manifest.webmanifest').replace(f'entrar.php?llave={llave}', 'index.html')
+    p = p.replace(f'manifest.php?llave={llave}', 'manifest.webmanifest').replace(f'entrar.php?llave={llave}', 'avisos.html')
 
     def enlace(m):
         destino = html.unescape(m[1])

@@ -59,7 +59,7 @@ inicio_panel('App y avisos', 'avisos', db: $db);
     <section class="tarjeta-avisos" data-instalar>
         <h2>Pon la agenda en tu iPhone</h2>
         <ol class="pasos-app">
-            <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone.</li>
+            <li>Abre esta página en <strong>Safari</strong>, desde tu iPhone. Si estás en otra pantalla, escanea <a href="#link-personal">tu código QR</a>.</li>
             <li>Toca <strong>Compartir</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5v10h14v-10h-2"/></svg>. Si no lo ves, está dentro del botón de los tres puntos.</li>
             <li>Elige <strong>Agregar a inicio</strong> y toca <strong>Agregar</strong>.</li>
             <li>Abre la app <strong>Agenda</strong> desde tu pantalla de inicio y vuelve a esta sección para activar los avisos.</li>
@@ -74,11 +74,12 @@ inicio_panel('App y avisos', 'avisos', db: $db);
             <button type="button" data-accion-avisos="desactivar" hidden>Desactivar en este dispositivo</button>
         </div>
     </section>
-    <section class="tarjeta-avisos">
+    <section class="tarjeta-avisos" id="link-personal">
         <h2>Tu link personal</h2>
-        <p>Con este link entras directo desde otro teléfono o computadora. Quien lo tenga puede ver tu agenda, así que no lo compartas.</p>
-        <div class="acciones"><button type="button" data-copiar-link="<?= e(url_panel('entrar.php', ['llave' => llave_de($db, $_SESSION['usuario_id'])])) ?>">Copiar mi link</button></div>
+        <p>Para entrar desde otro teléfono, abre el código QR aquí y escanéalo con la cámara. Quien tenga tu código o tu link puede ver tu agenda, así que no lo compartas.</p>
+        <div class="acciones"><button type="button" class="principal" data-ver-qr aria-expanded="false">Mostrar código QR</button><button type="button" data-copiar-link="<?= e(url_panel('entrar.php', ['llave' => llave_de($db, $_SESSION['usuario_id'])])) ?>">Copiar mi link</button></div>
         <p data-link-copiado role="status"></p>
+        <div class="codigo-qr" data-qr hidden></div>
     </section>
     <section class="tarjeta-avisos">
         <h2>Dispositivos</h2>
@@ -89,4 +90,5 @@ inicio_panel('App y avisos', 'avisos', db: $db);
         </div>
     </section>
 </div>
+<script src="../assets/panel/qr.js?v=<?= filemtime(__DIR__ . '/../assets/panel/qr.js') ?>" defer></script>
 <?php fin_panel();

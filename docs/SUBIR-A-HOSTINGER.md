@@ -18,7 +18,7 @@ Ten a la mano, de la carpeta `dist`:
 4. **Crea la base de datos.** En Bases de datos agrega una nueva y anota nombre, usuario y contraseña. Hostinger pone un prefijo como `u123456789_`: usa los nombres completos.
 5. **Sube el paquete.** En el Administrador de archivos entra a `public_html`, sube `mariana-hostinger.zip` y extráelo ahí mismo. `index.php` debe quedar directamente dentro de `public_html`, no en otra carpeta. Después borra el zip de Hostinger.
 6. **Instala.** Abre `https://TU-DOMINIO/instalar.php`, llena los datos de la base y la clave de instalación, que está en el archivo de texto. Al terminar, esa pantalla se cierra sola y entras al admin.
-7. **Manda el link personal a Mariana.** En App y avisos toca Copiar mi link y mándaselo solo a ella. No usa usuario ni contraseña.
+7. **Manda el link personal a Mariana.** En App y avisos toca Mostrar código QR para que lo escanee, o Copiar mi link y mándaselo solo a ella. No usa usuario ni contraseña.
 8. **Guarda la clave de instalación.** También es la clave de respaldo, por si algún día se pierden el teléfono y el link.
 
 ## Comprobar

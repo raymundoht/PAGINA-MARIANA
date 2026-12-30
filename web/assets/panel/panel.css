@@ -578,3 +578,6 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .acceso legend { float: left; width: 100%; padding: var(--s3) 0 var(--s2); }
 .acceso legend ~ label { clear: both; margin-bottom: var(--s3); }
 .contenido:has(.avisos-pagina) > .avisos-movil { display: none; }
+
+.codigo-qr { width: min(100%, 18rem); margin-top: var(--s4); }
+.codigo-qr svg { display: block; width: 100%; border-radius: 16px; }
