@@ -236,7 +236,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <title><?= e($titulo) ?> | Agenda Mariana</title>
 <meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="manifest" href="<?= $conNav ? e(url_panel('manifest.php', ['llave' => llave_de(db_panel(), $_SESSION['usuario_id'])])) : 'manifest.webmanifest' ?>">
-<link rel="apple-touch-icon" href="../assets/panel/app-180.png">
+<link rel="apple-touch-icon" href="../assets/panel/logo-180.png">
 <link rel="stylesheet" href="../assets/panel/panel.css?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.css') ?>">
 <script src="../assets/panel/panel.js?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.js') ?>" defer></script>
 </head>

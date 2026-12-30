@@ -14,7 +14,7 @@ self.addEventListener("push", (evento) => {
     evento.waitUntil(Promise.all([
         self.registration.showNotification(aviso.titulo ?? "Agenda Mariana", {
             body: aviso.texto ?? "Tienes una novedad en tu agenda.",
-            icon: "../assets/panel/app-192.png",
+            icon: "../assets/panel/logo-192.png",
             data: { url: aviso.url ?? "index.php" },
         }),
         Number.isInteger(aviso.pendientes) ? navigator.setAppBadge?.(aviso.pendientes)?.catch(() => {}) : null,
