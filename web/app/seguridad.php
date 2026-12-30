@@ -148,7 +148,7 @@ function anotar_intento(PDO $db, string $tipo, string $hash): void
 function limitar_reservas(PDO $db, string $hash, string $tipo = 'reserva'): void
 {
     con_cerrojo($db, $tipo . ':' . $hash, function () use ($db, $hash, $tipo): void {
-        if (intentos_recientes($db, $tipo, $hash, 3600) >= 5) {
+        if (intentos_recientes($db, $tipo, $hash, 3600) >= (configuracion()['limite_por_hora'] ?? 5)) {
             throw new AgendaError('limite');
         }
         anotar_intento($db, $tipo, $hash);

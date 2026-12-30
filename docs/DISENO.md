@@ -96,3 +96,8 @@ GitHub Pages no ejecuta PHP. `index.html`, `en.html`, `fr.html`, `panel/` y `mue
 - `dispositivos`: sesión guardada 180 días por teléfono (solo la huella de la llave). Cerrar sesión borra el dispositivo y sus avisos (`suscripciones`).
 - Ciudades: ella escribe la ciudad; `completar_ciudad` pone país y zona horaria con `web/contenido/ciudades.php`. Si el país tiene varias horas y la ciudad no es conocida, pregunta "¿Qué hora es allá ahora?".
 - En la muestra de GitHub Pages el aviso es un ejemplo local: no hay servidor que mande los reales.
+
+# Paquete e instalación (29 dic 2026)
+- `python3 herramientas/empaquetar.py` crea `dist/mariana-hostinger.zip` (sin datos ni fotos de clientes) con un `config.php` que ya trae clave de instalación y secreto. `instalar.php` pide los datos de la base, los prueba y los guarda.
+- Ensayado con Apache 2.4 + PHP-FPM 8.6 y un usuario de base sin privilegios globales. Pasos: `docs/SUBIR-A-HOSTINGER.md`.
+- `dist/pruebas` es una copia instalada para probar a mano, con su propia base (`mariana_pruebas`). Nunca se exporta a la muestra pública.

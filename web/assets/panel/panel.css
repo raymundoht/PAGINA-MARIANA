@@ -578,3 +578,7 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
     .renglon-lugar:has(> .acciones) > div:first-child { flex: 1 0 100%; }
     .renglon-lugar > .acciones { flex-wrap: nowrap; }
 }
+
+/* Instalación */
+.acceso legend { float: left; width: 100%; padding: var(--s3) 0 var(--s2); }
+.acceso legend ~ label { clear: both; margin-bottom: var(--s3); }

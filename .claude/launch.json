@@ -4,9 +4,36 @@
     {
       "name": "mariana",
       "runtimeExecutable": "/opt/homebrew/bin/php",
-      "runtimeArgs": ["-S", "127.0.0.1:8080", "-t", "web", "router-dev.php"],
+      "runtimeArgs": [
+        "-S",
+        "127.0.0.1:8080",
+        "-t",
+        "web",
+        "router-dev.php"
+      ],
       "port": 8080,
       "url": "http://127.0.0.1:8080"
+    },
+    {
+      "name": "pruebas",
+      "runtimeExecutable": "/opt/homebrew/bin/php",
+      "runtimeArgs": [
+        "-d",
+        "pdo_mysql.default_socket=/tmp/mariana-db/s.sock",
+        "-d",
+        "upload_max_filesize=8M",
+        "-d",
+        "post_max_size=26M",
+        "-d",
+        "memory_limit=256M",
+        "-S",
+        "127.0.0.1:8081",
+        "-t",
+        "dist/pruebas",
+        "router-dev.php"
+      ],
+      "port": 8081,
+      "url": "http://127.0.0.1:8081"
     }
   ]
 }

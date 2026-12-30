@@ -15,3 +15,5 @@ Options -Indexes
     Header always set Referrer-Policy "no-referrer"
     Header always set X-Frame-Options "SAMEORIGIN"
 </IfModule>
+
+AddType application/manifest+json .webmanifest

@@ -22,6 +22,21 @@ function configuracion(): array
     return $config;
 }
 
+// Guarda los datos de la base que se escriben al instalar. Conserva las claves que ya venían en config.php.
+function guardar_configuracion(array $config): void
+{
+    $archivo = dirname(__DIR__) . '/config.php';
+    $nuevo = $archivo . '.' . bin2hex(random_bytes(6)) . '.php'; // Empieza con "config": el servidor no lo muestra.
+    if (file_put_contents($nuevo, "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export($config, true) . ";\n") === false
+        || !chmod($nuevo, 0600) || !rename($nuevo, $archivo)) {
+        @unlink($nuevo);
+        throw new RuntimeException('No se pudo guardar config.php.');
+    }
+    if (function_exists('opcache_invalidate')) {
+        opcache_invalidate($archivo, true);
+    }
+}
+
 function conectar(array $db): PDO
 {
     $servidor = !empty($db['socket']) ? 'unix_socket=' . $db['socket'] : 'host=' . $db['host'];
