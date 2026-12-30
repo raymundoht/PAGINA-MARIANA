@@ -155,16 +155,50 @@ function limitar_reservas(PDO $db, string $hash, string $tipo = 'reserva'): void
     });
 }
 
-function autenticar(PDO $db, string $usuario, string $clave, string $hash): ?int
+// Mariana entra con su link personal, sin usuario ni contraseña. La llave no se guarda:
+// se calcula con el secreto de config.php, así que ver la base de datos no basta para entrar.
+function llave_acceso(array $usuario): string
 {
-    return con_cerrojo($db, 'login:' . $hash, function () use ($db, $usuario, $clave, $hash): ?int {
+    $secreto = configuracion()['secreto'] ?? '';
+    if (strlen($secreto) < 32) {
+        throw new RuntimeException('Configura un secreto de al menos 32 caracteres.');
+    }
+    return hash_hmac('sha256', 'acceso:' . $usuario['id'] . ':' . $usuario['clave_hash'], $secreto);
+}
+
+function llave_de(PDO $db, int $id): string
+{
+    return llave_acceso(consulta($db, 'SELECT id, clave_hash FROM usuarios WHERE id = ?', [$id])->fetch());
+}
+
+function usuario_de_llave(PDO $db, mixed $llave): ?int
+{
+    if (is_string($llave) && preg_match('/\A[0-9a-f]{64}\z/', $llave)) {
+        foreach (consulta($db, 'SELECT id, clave_hash FROM usuarios')->fetchAll() as $usuario) {
+            if (hash_equals(llave_acceso($usuario), $llave)) {
+                return (int) $usuario['id'];
+            }
+        }
+    }
+    return null;
+}
+
+// El link anterior deja de servir.
+function renovar_llave(PDO $db, int $id): void
+{
+    consulta($db, 'UPDATE usuarios SET clave_hash = ? WHERE id = ?', [bin2hex(random_bytes(32)), $id]);
+}
+
+// Por si pierde el teléfono y el link: la clave de respaldo es la misma de la instalación.
+function entrar_con_respaldo(PDO $db, string $clave, string $hash): ?int
+{
+    return con_cerrojo($db, 'login:' . $hash, function () use ($db, $clave, $hash): ?int {
         if (intentos_recientes($db, 'login', $hash, 900) >= 8) {
             throw new AgendaError('limite');
         }
-        $fila = consulta($db, 'SELECT id, clave_hash FROM usuarios WHERE usuario = ?', [$usuario])->fetch();
-        $hashClave = $fila['clave_hash'] ?? '$2y$12$KbQiHK2CU0ZBaGJ.DlDgFOUcQ7NdqgfDIZbYCtDUXk2BCoIUmrc3O';
-        if (password_verify($clave, $hashClave) && $fila) {
-            return (int) $fila['id'];
+        $esperada = configuracion()['clave_instalacion'] ?? '';
+        if (is_string($esperada) && strlen($esperada) >= 20 && hash_equals($esperada, $clave)) {
+            return (int) consulta($db, 'SELECT id FROM usuarios ORDER BY id LIMIT 1')->fetchColumn() ?: null;
         }
         anotar_intento($db, 'login', $hash);
         return null;

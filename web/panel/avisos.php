@@ -13,7 +13,8 @@ if ($metodo === 'POST') {
     if ($accion === 'cerrar_otros') {
         post_panel('avisos.php', function () use ($db): string {
             consulta($db, 'DELETE FROM dispositivos WHERE usuario_id = ? AND id <> ?', [$_SESSION['usuario_id'], $_SESSION['dispositivo'] ?? 0]);
-            return 'Cerraste la agenda en tus otros dispositivos.';
+            renovar_llave($db, $_SESSION['usuario_id']);
+            return 'Cerraste la agenda en los demás dispositivos. Tu link personal cambió: el anterior ya no sirve.';
         });
     }
     // Estas acciones las pide la pantalla con JavaScript.
@@ -73,12 +74,19 @@ inicio_panel('App y avisos', 'avisos', db: $db);
             <button type="button" data-accion-avisos="desactivar" hidden>Desactivar en este dispositivo</button>
         </div>
     </section>
-    <?php if ($otros): ?>
     <section class="tarjeta-avisos">
-        <h2>Otros dispositivos</h2>
-        <p>La agenda sigue abierta en <?= $otros === 1 ? '1 dispositivo más' : e($otros) . ' dispositivos más' ?>. Si perdiste un teléfono, ciérrala aquí.</p>
-        <form method="post"><?php csrf_campo(); ?><button name="accion" value="cerrar_otros">Cerrar en los demás</button></form>
+        <h2>Tu link personal</h2>
+        <p>Con este link entras directo desde otro teléfono o computadora. Quien lo tenga puede ver tu agenda, así que no lo compartas.</p>
+        <div class="acciones"><button type="button" data-copiar-link="<?= e(url_panel('entrar.php', ['llave' => llave_de($db, $_SESSION['usuario_id'])])) ?>">Copiar mi link</button></div>
+        <p data-link-copiado role="status"></p>
     </section>
-    <?php endif; ?>
+    <section class="tarjeta-avisos">
+        <h2>Dispositivos</h2>
+        <p>La agenda está abierta en este dispositivo<?= $otros === 0 ? '' : ($otros === 1 ? ' y en otro más' : ' y en otros ' . e($otros)) ?>. Si pierdes un teléfono o alguien ve tu link, ciérrala en los demás: tu link cambia y el anterior deja de servir.</p>
+        <div class="acciones">
+            <form method="post"><?php csrf_campo(); ?><button name="accion" value="cerrar_otros">Cerrar en los demás</button></form>
+            <form method="post" action="salir.php"><?php csrf_campo(); ?><button>Cerrar en este</button></form>
+        </div>
+    </section>
 </div>
 <?php fin_panel();

@@ -67,3 +67,18 @@ igual('America/Costa_Rica', completar_ciudad(['ciudad' => 'San José', 'pais' =>
 foreach (catalogo_ciudades()['ciudades'] as [$nombreCiudad, $codigoPais, $zonaCiudad]) {
     igual(true, isset(catalogo_ciudades()['paises'][$codigoPais]) && in_array($zonaCiudad, DateTimeZone::listIdentifiers(), true));
 }
+
+// Link personal
+require_once __DIR__ . '/../web/app/seguridad.php';
+$llave = llave_de($db, $usuarioAvisos);
+igual($usuarioAvisos, usuario_de_llave($db, $llave));
+foreach ([null, '', [], str_repeat('0', 64), strtoupper($llave), $llave . '0'] as $mala) {
+    igual(null, usuario_de_llave($db, $mala));
+}
+renovar_llave($db, $usuarioAvisos);
+igual(null, usuario_de_llave($db, $llave));
+igual($usuarioAvisos, usuario_de_llave($db, llave_de($db, $usuarioAvisos)));
+for ($i = 0; $i < 8; $i++) {
+    igual(null, entrar_con_respaldo($db, 'mala', 'ip-prueba'));
+}
+falla('limite', fn () => entrar_con_respaldo($db, configuracion()['clave_instalacion'], 'ip-prueba'));

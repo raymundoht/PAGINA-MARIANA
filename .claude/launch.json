@@ -16,8 +16,10 @@
     },
     {
       "name": "pruebas",
-      "runtimeExecutable": "/opt/homebrew/bin/php",
+      "runtimeExecutable": "/usr/bin/env",
       "runtimeArgs": [
+        "PHP_CLI_SERVER_WORKERS=8",
+        "/opt/homebrew/bin/php",
         "-d",
         "pdo_mysql.default_socket=/tmp/mariana-db/s.sock",
         "-d",

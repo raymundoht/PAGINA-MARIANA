@@ -3,7 +3,7 @@
 Uso: python3 herramientas/exportar_muestra.py   (con el servidor local encendido)
 Solo úsalo con citas inventadas: lo que haya en la base local queda público.
 """
-import hashlib, html, http.cookiejar, json, re, shutil, urllib.parse, urllib.request
+import hashlib, html, http.cookiejar, json, re, shutil, subprocess, urllib.parse, urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -39,9 +39,11 @@ for sede in sedes['sedes']:
 (RAIZ / 'muestra/datos.json').write_text(json.dumps({'sedes': sedes, 'dias': dias}, ensure_ascii=False, separators=(',', ':')))
 
 # ---- Panel
-acceso = dict(l.split(': ', 1) for l in (RAIZ / 'acceso-local.txt').read_text().splitlines() if ': ' in l)
-csrf = re.search(r'name="(\w+)" value="([0-9a-f]+)"', leer('panel/entrar.php'))
-leer('panel/entrar.php', urllib.parse.urlencode({csrf[1]: csrf[2], 'usuario': acceso['Usuario'].strip(), 'clave': acceso['Contraseña'].strip()}).encode())
+llave = subprocess.run(['php', '-r', "require 'web/app/seguridad.php'; echo llave_de(conectar(configuracion()['db']), 1);"],
+                       cwd=RAIZ, capture_output=True, text=True, check=True).stdout.strip()
+assert re.fullmatch('[0-9a-f]{64}', llave)
+leer('panel/entrar.php?llave=' + llave)
+csrf = re.search(r'name="(\w+)" value="([0-9a-f]+)"', leer('panel/nueva.php'))
 
 def clave(destino):
     """Página y parámetros que cambian lo que se ve, o None si no va en la muestra."""
@@ -74,7 +76,8 @@ while cola:
     assert len(vistas) < 200, 'Demasiadas páginas'
     vistas.add(c)
     p = leer('panel/' + c[0] + ('?' + urllib.parse.urlencode(c[1]) if c[1] else ''))
-    assert 'name="clave"' not in p, 'La sesión no se abrió'
+    assert 'name="respaldo"' not in p, 'La sesión no se abrió'
+    p = p.replace(f'manifest.php?llave={llave}', 'manifest.webmanifest').replace(f'entrar.php?llave={llave}', 'index.html')
 
     def enlace(m):
         destino = html.unescape(m[1])
@@ -95,7 +98,7 @@ while cola:
     p = re.sub(r'\.\./(assets|fotos)/', r'../web/\1/', p)
     p = p.replace('<html lang="es">', '<html lang="es" data-panel>')
     p = p.replace('</title>', f'</title>\n<script src="../muestra/muestra.js?v={version}"></script>', 1)
-    assert csrf[2] not in p and 'csrf' not in p, c
+    assert csrf[2] not in p and 'csrf' not in p and llave not in p, c
     (destino_panel / archivo(c)).write_text(p)
 # La muestra también se instala en el teléfono, con avisos de ejemplo.
 manifiesto = json.loads((RAIZ / 'web/panel/manifest.webmanifest').read_text())

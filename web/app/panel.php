@@ -235,7 +235,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <meta name="theme-color" content="#F3F4F5">
 <title><?= e($titulo) ?> | Agenda Mariana</title>
 <meta name="apple-mobile-web-app-title" content="Agenda">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="<?= $conNav ? e(url_panel('manifest.php', ['llave' => llave_de(db_panel(), $_SESSION['usuario_id'])])) : 'manifest.webmanifest' ?>">
 <link rel="apple-touch-icon" href="../assets/panel/icono-192.png">
 <link rel="stylesheet" href="../assets/panel/panel.css?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.css') ?>">
 <script src="../assets/panel/panel.js?v=<?= filemtime(__DIR__ . '/../assets/panel/panel.js') ?>" defer></script>
@@ -250,7 +250,6 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
     <a href="lugares.php" <?= $seccion === 'lugares' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Lugares</span></a>
     <a href="nueva.php" class="principal" <?= $seccion === 'nueva' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva cita</span></a>
     <a href="avisos.php" class="ir-avisos" <?= $seccion === 'avisos' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/></svg><span>App y avisos</span></a>
-    <form class="salir-barra" action="salir.php" method="post"><?php csrf_campo(); ?><button class="texto-boton">Cerrar sesión</button></form>
 </nav>
 <?php endif; ?>
 <main id="contenido" class="<?= $conNav ? 'contenido' : 'acceso' ?>">
@@ -263,7 +262,6 @@ function fin_panel(bool $conNav = true): void
 {
     if ($conNav): ?>
     <a class="boton avisos-movil" href="avisos.php">App y avisos</a>
-    <form class="salir-movil" action="salir.php" method="post"><?php csrf_campo(); ?><button class="texto-boton">Cerrar sesión</button></form>
     <?php endif; ?>
 </main>
 </body>

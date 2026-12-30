@@ -95,7 +95,7 @@ button:disabled { opacity: .56; cursor: default; }
     text-decoration: none;
 }
 .barra a[aria-current="page"]:not(.principal) { text-decoration: underline; text-decoration-thickness: 2px; }
-.marca, .salir-barra { display: none; }
+.marca { display: none; }
 
 .contenido {
     width: 100%;
@@ -106,7 +106,6 @@ button:disabled { opacity: .56; cursor: default; }
 }
 .cabecera-pagina { display: grid; justify-items: start; gap: var(--s3); margin-bottom: var(--s5); }
 .contexto-citas { display: grid; gap: var(--s1); }
-.salir-movil { margin-top: var(--s7); padding-top: var(--s2); border-top: 1px solid var(--linea); }
 .pagina-acceso { display: grid; align-items: center; min-height: 100vh; min-height: 100dvh; }
 .acceso { width: min(100% - 2 * var(--s4), 25rem); margin: var(--s6) auto; }
 .acceso h1 { margin-bottom: var(--s5); }
@@ -309,8 +308,6 @@ details > form { margin-top: var(--s2); }
     .marca { display: block; padding: var(--s1) var(--s2) var(--s4); font-size: 1.15rem; font-weight: 700; }
     .barra a { place-items: center start; padding-inline: var(--s2); }
     .barra .principal { place-items: center; margin-top: var(--s2); }
-    .salir-movil { display: none; }
-    .salir-barra { display: block; margin-top: auto; }
     .contenido { padding: var(--s6) clamp(var(--s5), 3vw, var(--s7)) var(--s7); }
     .filtros { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
 }
@@ -514,7 +511,6 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .calendario td > a:hover { text-decoration: none; box-shadow: inset 0 0 0 2px var(--calco); }
 .dia-citas { border-radius: 99rem; padding-inline: 10px; }
 .muestra-calendario { border-radius: 5px; border-color: var(--linea); }
-.salir-movil { border: 0; }
 
 @media (max-width: 599px) { .dia-citas { padding-inline: 5px; font-size: .7rem; white-space: nowrap; } }
 @media (min-width: 900px) {
@@ -524,7 +520,6 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
     .marca { padding: .25rem .75rem 1.5rem; font: 200 2rem/1.1 "Antonio", sans-serif; letter-spacing: -.03em; }
     .barra a { display: flex; align-items: center; justify-content: flex-start; gap: .7rem; min-height: 48px; padding-inline: .9rem; font-size: 1rem; }
     .barra .principal { justify-content: center; order: 1; margin-top: .75rem; }
-    .salir-barra { order: 2; }
     .globo { position: static; margin-left: auto; }
     .barra a:not(.principal):hover { background: var(--calco-palido); }
     .solicitud-cabecera { grid-template-columns: minmax(0, 1fr); }
@@ -557,7 +552,9 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .avisos-pagina { display: grid; gap: var(--s4); max-width: 44rem; }
 .tarjeta-avisos { padding: 1.5rem; border-radius: 28px; background: var(--blanco); }
 .tarjeta-avisos h2 { margin-bottom: var(--s3); }
-.tarjeta-avisos .acciones, .tarjeta-avisos form { margin-top: var(--s4); }
+.tarjeta-avisos .acciones { margin-top: var(--s4); }
+[data-link-copiado] { overflow-wrap: anywhere; }
+[data-link-copiado]:not(:empty) { margin-top: var(--s3); }
 .pasos-app { display: grid; gap: var(--s3); margin: 0; padding-left: 1.4rem; }
 .pasos-app li::marker { color: var(--calco); font-weight: 700; }
 .pasos-app svg { width: 1.35rem; height: 1.35rem; vertical-align: -.3rem; fill: none; stroke: var(--calco); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -565,11 +562,9 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 .invita-avisos .boton { flex: none; background: var(--blanco); }
 .barra .ir-avisos { display: none; }
 .avisos-movil { margin-top: var(--s7); }
-.avisos-movil + .salir-movil { margin-top: var(--s3); }
 .renglon-lugar .acciones { justify-content: flex-end; }
 @media (min-width: 900px) {
     .barra .ir-avisos { display: flex; order: 2; margin-top: auto; }
-    .barra .ir-avisos + .salir-barra { order: 3; margin-top: 0; }
     .avisos-movil { display: none; }
 }
 .contenido > .boton + h2 { margin-top: var(--s4); }
@@ -582,3 +577,4 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 /* Instalación */
 .acceso legend { float: left; width: 100%; padding: var(--s3) 0 var(--s2); }
 .acceso legend ~ label { clear: both; margin-bottom: var(--s3); }
+.contenido:has(.avisos-pagina) > .avisos-movil { display: none; }

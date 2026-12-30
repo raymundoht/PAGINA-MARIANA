@@ -17,12 +17,14 @@ Ten a la mano, de la carpeta `dist`:
 3. **Activa el candado (SSL/HTTPS)** del dominio. Sin él no funcionan ni la app ni los avisos.
 4. **Crea la base de datos.** En Bases de datos agrega una nueva y anota nombre, usuario y contraseña. Hostinger pone un prefijo como `u123456789_`: usa los nombres completos.
 5. **Sube el paquete.** En el Administrador de archivos entra a `public_html`, sube `mariana-hostinger.zip` y extráelo ahí mismo. `index.php` debe quedar directamente dentro de `public_html`, no en otra carpeta. Después borra el zip de Hostinger.
-6. **Instala.** Abre `https://TU-DOMINIO/instalar.php`, llena los datos y crea el usuario y la contraseña de Mariana. La clave de instalación está en el archivo de texto. Al terminar, esa pantalla se cierra sola.
+6. **Instala.** Abre `https://TU-DOMINIO/instalar.php`, llena los datos de la base y la clave de instalación, que está en el archivo de texto. Al terminar, esa pantalla se cierra sola y entras al admin.
+7. **Manda el link personal a Mariana.** En App y avisos toca Copiar mi link y mándaselo solo a ella. No usa usuario ni contraseña.
+8. **Guarda la clave de instalación.** También es la clave de respaldo, por si algún día se pierden el teléfono y el link.
 
 ## Comprobar
 - [ ] La página abre con `https://` y muestra las ciudades.
-- [ ] En el iPhone: abrir `https://TU-DOMINIO/panel/` en Safari, Compartir, Agregar a inicio.
-- [ ] Abrir la app, entrar, ir a App y avisos, Activar avisos. Llega uno de prueba.
+- [ ] En el iPhone: abrir el link personal en Safari, Compartir, Agregar a inicio.
+- [ ] Abrir la app (entra directo), ir a App y avisos, Activar avisos. Llega uno de prueba.
 - [ ] Pedir una cita desde otro teléfono, con foto. Llega el aviso y la foto se ve en el panel.
 - [ ] Cancelar la cita de prueba.
 - [ ] Revisar que las copias de seguridad de Hostinger estén activas.

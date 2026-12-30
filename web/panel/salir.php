@@ -13,5 +13,5 @@ salir_sesion();
 session_id('');
 unset($_COOKIE[session_name()]);
 iniciar_sesion();
-flash('Cerraste la sesión.');
+flash('Cerraste la agenda en este dispositivo.');
 redirigir('entrar.php');

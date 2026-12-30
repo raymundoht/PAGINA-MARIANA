@@ -101,3 +101,7 @@ GitHub Pages no ejecuta PHP. `index.html`, `en.html`, `fr.html`, `panel/` y `mue
 - `python3 herramientas/empaquetar.py` crea `dist/mariana-hostinger.zip` (sin datos ni fotos de clientes) con un `config.php` que ya trae clave de instalación y secreto. `instalar.php` pide los datos de la base, los prueba y los guarda.
 - Ensayado con Apache 2.4 + PHP-FPM 8.6 y un usuario de base sin privilegios globales. Pasos: `docs/SUBIR-A-HOSTINGER.md`.
 - `dist/pruebas` es una copia instalada para probar a mano, con su propia base (`mariana_pruebas`). Nunca se exporta a la muestra pública.
+
+# Entrada sin contraseña (29 dic 2026)
+- Mariana entra con un link personal (`panel/entrar.php?llave=…`). La llave se calcula con `secreto` y `usuarios.clave_hash` (un valor al azar), no se guarda. `manifest.php` la pone en la app instalada, que en iPhone no comparte la sesión de Safari.
+- "Cerrar en los demás" cierra los otros dispositivos y cambia el link. Respaldo: la clave de instalación en "Perdí mi link", con límite de intentos.

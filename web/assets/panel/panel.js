@@ -207,3 +207,14 @@ document.querySelectorAll("[data-ciudad]").forEach((formulario) => {
         }
     }).catch(() => mostrar("No pudimos preparar los avisos. Vuelve a abrir esta página.", []));
 })();
+
+document.querySelector("[data-copiar-link]")?.addEventListener("click", async (evento) => {
+    const link = new URL(evento.currentTarget.dataset.copiarLink, location.href).href;
+    const estado = document.querySelector("[data-link-copiado]");
+    try {
+        await navigator.clipboard.writeText(link);
+        estado.textContent = "Link copiado.";
+    } catch {
+        estado.textContent = link; // Sin permiso para copiar: se muestra para copiarlo a mano.
+    }
+});

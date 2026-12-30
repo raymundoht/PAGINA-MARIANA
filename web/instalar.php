@@ -35,9 +35,6 @@ try {
 iniciar_sesion();
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') {
-    $errores = [];
-    $usuario = validar_texto($_POST, 'usuario', 100, true, $errores);
-    $clave = $_POST['clave'] ?? '';
     $claveInstalacion = $_POST['clave_instalacion'] ?? '';
     $esperada = $config['clave_instalacion'] ?? '';
     $datosBase = [];
@@ -50,9 +47,6 @@ if ($metodo === 'POST') {
     } elseif (!is_string($esperada) || $esperada === '' || !is_string($claveInstalacion)
         || !hash_equals($esperada, $claveInstalacion)) {
         flash('Revisa la clave de instalación.', true);
-    } elseif ($errores || !is_string($clave) || !preg_match('/\A.{10,}\z/su', $clave)
-        || strlen($clave) > 72 || str_contains($clave, "\0")) {
-        flash('Escribe un usuario de hasta 100 caracteres y una contraseña de al menos 10 caracteres y hasta 72 bytes.', true);
     } else {
         try {
             if ($faltaBase) {
@@ -69,13 +63,13 @@ if ($metodo === 'POST') {
                 }
             }
             hash_ip($config['secreto'] ?? '');
-            $creado = con_cerrojo($db, 'instalar', function () use ($db, $usuario, $clave): bool {
+            $creado = con_cerrojo($db, 'instalar', function () use ($db): bool {
                 if (hay_usuario($db)) {
                     return false;
                 }
                 crear_tablas($db);
-                transaccion($db, function () use ($db, $usuario, $clave): void {
-                    consulta($db, 'INSERT INTO usuarios (usuario, clave_hash) VALUES (?, ?)', [$usuario, password_hash($clave, PASSWORD_DEFAULT)]);
+                transaccion($db, function () use ($db): void {
+                    consulta($db, 'INSERT INTO usuarios (usuario, clave_hash) VALUES (?, ?)', ['mariana', bin2hex(random_bytes(32))]);
                     foreach ([
                         ['Chihuahua', 'Chihuahua', 'México', 'America/Chihuahua'],
                         ['Nueva York', 'Nueva York', 'Estados Unidos', 'America/New_York'],
@@ -99,8 +93,9 @@ if ($metodo === 'POST') {
             if (!empty($_POST['fechas_2027'])) {
                 cargar_fechas_2027($db);
             }
-            flash('La agenda está lista. Entra con el usuario que acabas de crear.');
-            redirigir('panel/entrar.php');
+            entrar_sesion((int) consulta($db, 'SELECT id FROM usuarios LIMIT 1')->fetchColumn());
+            flash('La agenda está lista. Copia aquí abajo el link personal y mándaselo a Mariana.');
+            redirigir('panel/avisos.php');
         } catch (Throwable $error) {
             error_log('Error al instalar la agenda de Mariana: ' . $error::class);
             flash('Revisa la conexión, los permisos de la base y el secreto de config.php.', true);
@@ -138,8 +133,6 @@ $aviso = tomar_flash();
         <label>Contraseña de la base<input name="base_clave" type="password" autocomplete="off" required></label>
     </fieldset>
     <?php endif; ?>
-    <label>Usuario para entrar al panel<input name="usuario" maxlength="100" autocomplete="username" required></label>
-    <label>Contraseña para entrar al panel (10 caracteres o más)<input name="clave" type="password" minlength="10" autocomplete="new-password" required></label>
     <label class="casilla"><input type="checkbox" name="fechas_2027" value="1" checked>Cargar las fechas de 2027 que mandó Mariana</label>
     <button class="principal">Instalar agenda</button>
 </form>
