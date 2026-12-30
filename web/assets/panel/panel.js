@@ -148,7 +148,7 @@ document.querySelectorAll("[data-ciudad]").forEach((formulario) => {
         return respuesta.ok && (await respuesta.json()).ok;
     };
     const ejemplo = (registro) => registro.showNotification("Nueva solicitud de cita", {
-        body: "Sofía, Denver, 5 feb a las 14:00 (ejemplo)", icon: "../web/assets/panel/icono-192.png", data: { url: "index.html" },
+        body: "Sofía, Denver, 5 feb a las 14:00 (ejemplo)", icon: "../web/assets/panel/app-192.png", data: { url: "index.html" },
     });
 
     const acciones = {
