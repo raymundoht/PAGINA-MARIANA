@@ -171,7 +171,8 @@ function dia_cita(array $cita, DateTimeImmutable $ahora): string
     return match ($cita['fecha']) {
         $local->format('Y-m-d') => 'Hoy',
         $local->modify('+1 day')->format('Y-m-d') => 'Mañana',
-        default => fecha_es($cita['fecha'], true, substr($cita['fecha'], 0, 4) !== $local->format('Y')),
+        // El año solo hace falta en lo pasado de otro año o en lo muy lejano.
+        default => fecha_es($cita['fecha'], true, $cita['fecha'] < $local->format('Y-01-01') || $cita['fecha'] > $local->modify('+9 months')->format('Y-m-d')),
     };
 }
 
@@ -221,6 +222,11 @@ function foto_flash(array $cita): ?string
     return isset(disenos_flash()[$clave ?? '']) ? '../fotos/disenos/' . rawurlencode($clave) . '.webp' : null;
 }
 
+function logotipo(): string
+{
+    return file_get_contents(__DIR__ . '/../assets/panel/logotipo.svg');
+}
+
 function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true, ?PDO $db = null): void
 {
     $aviso = tomar_flash();
@@ -233,7 +239,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F3F4F5">
-<title><?= e($titulo) ?> | Agenda Mariana</title>
+<title><?= e($titulo) ?> | Agenda Mariana Sketch</title>
 <meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="manifest" href="<?= $conNav ? e(url_panel('manifest.php', ['llave' => llave_de(db_panel(), $_SESSION['usuario_id'])])) : 'manifest.webmanifest' ?>">
 <link rel="apple-touch-icon" href="../assets/panel/logo-180.png">
@@ -245,7 +251,7 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <?php if ($conNav): ?>
 <a class="salto" href="#contenido">Ir al contenido</a>
 <nav class="barra" aria-label="Agenda">
-    <span class="marca">Agenda Mariana</span>
+    <a class="marca" href="index.php"><?= logotipo() ?></a>
     <a href="index.php" <?= $seccion === 'citas' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Citas</span><?php if ($pendientes > 0): ?><b class="globo"><?= e($pendientes) ?><i class="oculto"> por responder</i></b><?php endif; ?></a>
     <a href="calendario.php" <?= $seccion === 'calendario' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7"/></svg><span>Calendario</span></a>
     <a href="lugares.php" <?= $seccion === 'lugares' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span>Ciudades</span></a>
@@ -256,9 +262,12 @@ function inicio_panel(string $titulo, string $seccion = '', bool $conNav = true,
 <?php endif; ?>
 <main id="contenido" class="<?= $conNav ? 'contenido' : 'acceso' ?>">
 <?php if ($conNav): ?>
+<div class="encabezado">
+<a class="marca-movil" href="index.php"><?= logotipo() ?></a>
 <div class="utiles">
     <button type="button" class="cambiar-tema" data-cambiar-tema aria-label="Cambiar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="luna" d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path class="sol" d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button>
     <a href="avisos.php" aria-label="Ajustes" <?= $seccion === 'avisos' ? 'aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg></a>
+</div>
 </div>
 <?php endif; ?>
 <?php if ($aviso): ?>

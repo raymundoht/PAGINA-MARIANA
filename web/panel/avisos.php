@@ -95,7 +95,7 @@ inicio_panel('Ajustes', 'avisos', db: $db);
     <section class="tarjeta-avisos" id="link-personal">
         <h2>Tu link personal</h2>
         <p>Para entrar desde otro teléfono, abre el código QR aquí y escanéalo con la cámara. Quien tenga tu código o tu link puede ver tu agenda, así que no lo compartas.</p>
-        <div class="acciones"><button type="button" class="principal" data-ver-qr aria-expanded="false">Mostrar código QR</button><button type="button" data-copiar-link="<?= e(url_panel('entrar.php', ['llave' => llave_de($db, $_SESSION['usuario_id'])])) ?>">Copiar mi link</button></div>
+        <div class="acciones"><button type="button" data-ver-qr aria-expanded="false">Mostrar código QR</button><button type="button" data-copiar-link="<?= e(url_panel('entrar.php', ['llave' => llave_de($db, $_SESSION['usuario_id'])])) ?>">Copiar mi link</button></div>
         <p data-link-copiado role="status"></p>
         <div class="codigo-qr" data-qr hidden></div>
     </section>

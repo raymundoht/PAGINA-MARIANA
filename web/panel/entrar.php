@@ -39,7 +39,7 @@ if (isset($_GET['llave'])) {
 
 inicio_panel('Entrar', conNav: false);
 ?>
-<h1>Agenda Mariana</h1>
+<h1 class="marca-entrada"><?= logotipo() ?></h1>
 <p>Abre la app Agenda en tu teléfono, o el link personal que te mandaron. Entras directo, sin contraseña.</p>
 <details>
     <summary>Perdí mi link</summary>

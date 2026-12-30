@@ -95,7 +95,7 @@ inicio_panel('Calendario', 'calendario', db: $db);
 <header class="cabecera-pagina cabecera-calendario">
     <div><h1>Calendario</h1><p>El color de cada día dice en qué ciudad estás.</p></div>
     <?php $verVacaciones = ($_GET['vacaciones'] ?? '') === '1'; ?>
-    <?php if (!$verVacaciones): ?><a class="principal" href="calendario.php?vacaciones=1#vacaciones" data-dialogo>Poner vacaciones</a><?php endif; ?>
+    <?php if (!$verVacaciones): ?><a class="boton" href="calendario.php?vacaciones=1#vacaciones" data-dialogo>Poner vacaciones</a><?php endif; ?>
 </header>
 <?= $verVacaciones ? '<section id="vacaciones" class="confirmacion" aria-labelledby="titulo-vacaciones">' : '<dialog id="vacaciones" aria-labelledby="titulo-vacaciones">' ?>
     <h2 id="titulo-vacaciones">¿Cuándo descansas?</h2>
@@ -122,6 +122,10 @@ inicio_panel('Calendario', 'calendario', db: $db);
         <?php if (mes_valido($siguiente)): ?><a class="boton flecha" href="<?= e(url_panel('calendario.php', ['mes' => $siguiente])) ?>" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></a><?php endif; ?>
     </nav>
 </div>
+<?php if (!$periodos):
+    $sigue = array_values(array_filter($viajes, static fn (array $viaje): bool => $viaje['fecha_inicio'] > $rango[1]))[0] ?? null; ?>
+<p class="vacio">Este mes no tienes fechas abiertas.<?php if ($sigue): ?> Las siguientes son en <a href="<?= e(url_panel('calendario.php', ['mes' => substr($sigue['fecha_inicio'], 0, 7), 'dia' => $sigue['fecha_inicio']]) . '#mes') ?>"><?= e($sigue['ciudad'] . ', ' . lcfirst(periodo_es($sigue['fecha_inicio'], $sigue['fecha_fin']))) ?></a>.<?php endif; ?></p>
+<?php endif; ?>
 <table class="calendario" aria-label="<?= e($nombreMes) ?>">
     <thead><tr><?php foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $rotulo): ?><th scope="col"><?= e($rotulo) ?></th><?php endforeach; ?></tr></thead>
     <tbody>
@@ -135,9 +139,9 @@ inicio_panel('Calendario', 'calendario', db: $db);
                 $bloqueado = isset($bloqueos[$clave]);
                 $turnos = count(array_filter($citas[$clave] ?? [], static fn (array $cita) => $cita['estado'] !== 'cancelada'));
                 $etiqueta = fecha_es($clave, true) . ($estancia ? ', ' . $estancia['sede'] : '')
-                    . ($bloqueado ? ', cerrado' : '') . ", $turnos " . ($turnos === 1 ? 'cita' : 'citas');
+                    . ($bloqueado ? ', cerrado' : '') . ($clave === $hoy ? ', hoy' : '') . ", $turnos " . ($turnos === 1 ? 'cita' : 'citas');
                 ?>
-                <td class="<?= $estancia ? 'en-estancia' : '' ?><?= $bloqueado ? ' dia-bloqueado' : '' ?>"
+                <td class="<?= $estancia ? 'en-estancia' : '' ?><?= $bloqueado ? ' dia-bloqueado' : '' ?><?= $clave < $hoy ? ' dia-pasado' : ($clave === $hoy ? ' dia-hoy' : '') ?><?= $turnos ? ' con-citas' : '' ?>"
                     <?php if ($estancia): ?>style="<?= e($colores[$estancia['sede_id']]) ?>"<?php endif; ?>>
                     <a href="<?= e(url_panel('calendario.php', ['mes' => $mes, 'dia' => $clave]) . '#dia') ?>"
                         aria-label="<?= e($etiqueta) ?>" <?= $fecha === $clave ? 'aria-current="date"' : '' ?>>
@@ -153,10 +157,6 @@ inicio_panel('Calendario', 'calendario', db: $db);
     <?php endforeach; ?>
     </tbody>
 </table>
-<?php if (!$periodos):
-    $sigue = array_values(array_filter($viajes, static fn (array $viaje): bool => $viaje['fecha_inicio'] > $rango[1]))[0] ?? null; ?>
-<p class="vacio">Este mes no tienes fechas abiertas.<?php if ($sigue): ?> Las siguientes son en <a href="<?= e(url_panel('calendario.php', ['mes' => substr($sigue['fecha_inicio'], 0, 7), 'dia' => $sigue['fecha_inicio']]) . '#mes') ?>"><?= e($sigue['ciudad'] . ', ' . lcfirst(periodo_es($sigue['fecha_inicio'], $sigue['fecha_fin']))) ?></a>.<?php endif; ?></p>
-<?php endif; ?>
 <ul class="leyenda-calendario" aria-label="Leyenda">
     <?php $sedesMes = array_column($periodos, 'sede', 'sede_id');
     foreach ($sedesMes as $sedeId => $nombre): ?>

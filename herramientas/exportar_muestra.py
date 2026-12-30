@@ -102,7 +102,7 @@ while cola:
     (destino_panel / archivo(c)).write_text(p)
 # La muestra también se instala en el teléfono, con avisos de ejemplo.
 manifiesto = json.loads((RAIZ / 'web/panel/manifest.webmanifest').read_text())
-manifiesto |= {'start_url': './index.html', 'name': 'Agenda Mariana (muestra)'}
+manifiesto |= {'start_url': './index.html', 'name': 'Agenda Mariana Sketch (muestra)'}
 for icono in manifiesto['icons']:
     icono['src'] = icono['src'].replace('../assets', '../web/assets')
 (destino_panel / 'manifest.webmanifest').write_text(json.dumps(manifiesto, ensure_ascii=False, indent=2))

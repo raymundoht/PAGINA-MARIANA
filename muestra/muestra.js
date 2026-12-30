@@ -24,7 +24,7 @@
     const rest = document.createElement('span');
     rest.textContent = detail ?? '';
     badge.append(label, rest);
-    if (panel) document.querySelector('main').prepend(badge);
+    if (panel) document.querySelector('.encabezado').after(badge);
     else document.body.append(badge);
     if (panel) return;
     const note = document.createElement('p');

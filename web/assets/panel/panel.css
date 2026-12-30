@@ -240,8 +240,8 @@ input[type="checkbox"] { width: 1.25rem; height: 1.25rem; flex: none; margin: 0;
     font-weight: 700;
     line-height: 1.2;
 }
-.estado-pendiente { border: 2px dotted var(--calco); color: var(--calco); background: var(--calco-palido); }
-.estado-confirmada { border-color: var(--tinta); color: var(--blanco); background: var(--tinta); }
+.estado-pendiente { color: var(--sobre-marca); background: var(--marca); }
+.estado-confirmada { color: var(--grafito); background: var(--papel); }
 .estado-cancelada { color: var(--grafito); text-decoration: line-through; background: var(--bloqueado); }
 .detalle-cita { max-width: 50rem; }
 .detalle-cabecera, .detalle-seccion { display: grid; gap: var(--s3); }
@@ -613,7 +613,7 @@ dialog[open] { animation: aparece .3s cubic-bezier(.2, .8, .2, 1); }
 
 /* Tema y ajustes, siempre a la mano arriba a la derecha en el celular. */
 .contenido { position: relative; }
-.utiles { position: absolute; z-index: 1; top: max(var(--s4), env(safe-area-inset-top, 0px)); right: max(var(--s4), env(safe-area-inset-right, 0px)); display: flex; gap: var(--s1); }
+.utiles { display: flex; gap: var(--s1); margin-right: -10px; }
 .utiles > * { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 99rem; background: transparent; color: var(--grafito); }
 .utiles > :hover, .utiles > [aria-current] { background: var(--calco-palido); color: var(--calco); }
 .utiles svg, .barra button svg, .flecha svg { width: 1.45rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -660,15 +660,89 @@ fieldset:not(.elegir-tema) > legend + * { clear: both; }
 .viajes { margin-top: var(--s7); }
 .calendario + .vacio { margin-top: var(--s3); }
 
-@media (max-width: 899px) {
-    .cabecera-pagina { padding-right: 6.5rem; }
-    .cabecera-pagina > p, .cabecera-pagina > div > p { margin-right: -6.5rem; }
-    .cabecera-calendario > .principal { margin-right: -6.5rem; }
-    .detalle-cita > .acciones:first-child { padding-right: 6.5rem; }
-}
 @media (max-width: 599px) {
     .vistas a { flex: 0 1 auto; padding-inline: .6rem; font-size: .92rem; }
     .vistas { gap: .3rem; }
     .flecha { width: 46px; }
 }
-@media (min-width: 900px) { .utiles { display: none; } }
+
+/* Nombre de la agenda, con las letras a mano del logo. */
+.encabezado { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s4); }
+.logotipo { display: block; width: 100%; }
+.marca-movil { width: 8.25rem; }
+.marca-entrada { width: 15rem; }
+.barra .marca { display: none; }
+
+/* Jerarquía: en cada pantalla hay una sola cosa grande y un solo botón azul lleno.
+   El título solo ubica; lo que manda es el contenido. */
+h1 { font-size: 2.3rem; font-weight: 300; letter-spacing: -.02em; }
+.cabecera-pagina { margin-bottom: var(--s4); gap: var(--s2); }
+.cabecera-pagina > p, .contexto-citas, .cabecera-pagina > div > p, .cabecera-seccion > p { color: var(--grafito); }
+.cabecera-citas { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.cabecera-citas .contexto-citas { grid-row: 2; grid-column: 1 / -1; }
+.filtros-plegados { margin: 0; }
+.filtros-plegados summary { min-height: 44px; list-style: none; gap: var(--s2); }
+.filtros-plegados summary::-webkit-details-marker { display: none; }
+.filtros-plegados summary svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.filtros-plegados[open] { grid-row: 3; grid-column: 1 / -1; }
+.filtros-plegados[open] .filtros { margin-block: var(--s3) 0; }
+
+.vistas a { background: transparent; color: var(--grafito); }
+.vistas a[aria-current], .vistas a[aria-current]:hover { background: var(--blanco); color: var(--tinta); font-weight: 700; }
+.detalle-seccion .vistas a[aria-current] { background: var(--calco-palido); color: var(--calco); }
+
+.cuando { font: 400 1.9rem/1.15 "Antonio", "Hanken Grotesk", sans-serif; letter-spacing: -.01em; }
+.solicitud h3 { font-size: 1.15rem; }
+.solicitud .acciones > .principal { flex: 1; min-height: 52px; font-size: 1.08rem; }
+.solicitud .boton:not(:hover), .renglon-lugar > .boton:not(:hover), .renglon-lugar .acciones .boton + .boton:not(:hover) { background: transparent; }
+.grupo h2 { font-size: 1.5rem; }
+.grupo + .grupo h2 { font-size: 1.15rem; }
+.fecha-grupo { margin-top: 0; font-size: 1.1rem; color: var(--grafito); }
+.invita-avisos { margin-top: var(--s6); }
+
+.detalle-cabecera h1 { font-size: 2.1rem; }
+.detalle-cabecera { gap: var(--s2); }
+.detalle-cabecera .turno-grande { font-size: 1.7rem; font-weight: 400; color: var(--calco); }
+.acciones-cita .acciones > .principal, .acciones-cita .acciones > form:has(> .principal) { flex: 1 0 100%; min-height: 54px; font-size: 1.1rem; }
+.acciones-cita .acciones > form > .principal { width: 100%; min-height: 54px; }
+.acciones-cita .acciones > .boton { flex: 1 0 auto; }
+.acciones-cita > .grafito { font-size: .92rem; }
+.ficha dd { font-weight: 600; }
+#whatsapp { scroll-margin-top: var(--s4); }
+
+.calendario .dia-pasado > a { opacity: .45; }
+.calendario .dia-hoy .numero-dia { width: fit-content; padding: 0 .4rem; border-radius: 99rem; background: var(--tinta); color: var(--blanco); }
+.calendario .con-citas .numero-dia { font-weight: 700; }
+.calendario .con-citas > a { box-shadow: inset 0 0 0 2px var(--marca); }
+.viajes > h2, .cerrados > h2 { font-size: 1.15rem; }
+
+.estancia-actual { align-items: end; margin-bottom: var(--s5); padding: 1.35rem 1.5rem; border-radius: 28px; background: var(--marca); color: var(--sobre-marca); }
+.estancia-actual strong { display: block; margin-block: var(--s1); font: 300 2.6rem/1.15 "Antonio", sans-serif; }
+.renglon-lugar.estancia-actual > .boton { background: #fff; color: #1145a8; }
+.renglon-lugar:not(.estancia-actual) strong { font-size: 1.1rem; }
+.renglon-lugar:not(.estancia-actual) .cuando-trabaja { color: var(--grafito); font-size: .92rem; }
+.formulario > .principal { min-height: 54px; font-size: 1.1rem; }
+.tarjeta-avisos .peligro:not(:hover) { background: transparent; }
+
+@media (max-width: 899px) {
+    /* En el menú, Nueva cita se reconoce por su círculo sin quitarle fuerza al botón principal de la pantalla. */
+    .barra .principal, .barra .principal:hover { background: transparent; color: var(--calco); }
+    .barra .principal svg { width: 1.6rem; padding: .15rem; border-radius: 99rem; background: var(--marca); color: var(--sobre-marca); stroke-width: 2.4; }
+    .barra .principal[aria-current] { background: var(--calco-palido); }
+}
+@media (max-width: 599px) { .formulario > .principal { width: 100%; } }
+@media (min-width: 900px) {
+    h1 { font-size: 2.9rem; }
+    .encabezado { display: none; }
+    .barra .marca { display: block; padding: .25rem .5rem 1.25rem; }
+    .barra .marca:hover { background: transparent; }
+    .detalle-cabecera h1 { font-size: 2.9rem; }
+    .detalle-cabecera .turno-grande { font-size: 2rem; }
+    .vistas a[aria-current] { padding-inline: 1.1rem; }
+}
+.barra .logotipo { width: 100%; }
+.barra .marca:focus-visible, .marca-movil:focus-visible { border-radius: 12px; }
+@media (max-width: 599px) {
+    .cabecera-calendario { flex-wrap: nowrap; align-items: start; }
+    .cabecera-calendario > .boton { flex: none; }
+}

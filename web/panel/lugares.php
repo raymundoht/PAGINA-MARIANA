@@ -269,13 +269,16 @@ inicio_panel($titulo, 'lugares', db: $db);
             $anteriores[] = $estancia;
         }
     }
-    $dibujarEstancias = static function (array $periodos): void {
-        foreach ($periodos as $estancia):
+    // La ciudad donde está ahora, o la que sigue, va destacada; las demás son solo una lista.
+    $dibujarEstancias = static function (array $periodos, bool $destacar = false) use ($ahora): void {
+        foreach ($periodos as $indice => $estancia):
+            $primera = $destacar && $indice === 0;
         ?>
-        <div class="renglon-lugar">
-            <div><strong><?= e($estancia['sede']) ?></strong>
+        <div class="renglon-lugar<?= $primera ? ' estancia-actual' : '' ?>">
+            <div><?php if ($primera): ?><p><?= $estancia['fecha_inicio'] <= fecha_local($estancia['zona_horaria'], $ahora) ? 'Estás aquí ahora' : 'Tu siguiente ciudad' ?></p><?php endif; ?>
+            <strong><?= e($estancia['sede']) ?></strong>
             <p><?= e(periodo_es($estancia['fecha_inicio'], $estancia['fecha_fin'])) ?></p>
-            <p><?= e(ucfirst(dias_estancia($estancia['dias_semana']))) ?> <span class="horas"><?= e(implode(' ', explode(',', $estancia['horarios']))) ?></span></p></div>
+            <p class="cuando-trabaja"><?= e(ucfirst(dias_estancia($estancia['dias_semana']))) ?> <span class="horas"><?= e(implode(' ', explode(',', $estancia['horarios']))) ?></span></p></div>
             <a class="boton" href="<?= e(url_panel('lugares.php', ['estancia' => $estancia['id']])) ?>" aria-label="<?= e('Editar fechas en ' . $estancia['ciudad']) ?>">Editar</a>
         </div>
         <?php
@@ -305,7 +308,7 @@ inicio_panel($titulo, 'lugares', db: $db);
     <section class="seccion-lugares">
         <div class="cabecera-seccion"><p>Los días que tus clientes pueden pedir cita.</p><a class="principal" href="lugares.php?estancia=nueva">Abrir fechas</a></div>
         <?php if (!$proximas): ?><p class="vacio">Todavía no tienes fechas abiertas. Toca Abrir fechas para que te puedan pedir cita.</p><?php endif; ?>
-        <?php $dibujarEstancias($proximas); ?>
+        <?php $dibujarEstancias($proximas, true); ?>
         <?php if ($anteriores): ?>
         <details><summary>Fechas que ya pasaron</summary>
             <?php $dibujarEstancias(array_reverse($anteriores)); ?>
